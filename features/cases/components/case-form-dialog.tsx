@@ -506,8 +506,11 @@ export function CaseFormDialog({
                     className="h-11"
                     value={caseNumber}
                     onChange={(e) => setCaseNumber(e.target.value)}
-                    placeholder="OS/123/2024"
+                    placeholder="98/2025"
                   />
+                  <p className="text-xs text-muted-foreground">
+                    Same number is fine for a different case type or year.
+                  </p>
                 </div>
                 <div className="grid gap-2">
                   <Label htmlFor="cs-filing-no">Filing number</Label>

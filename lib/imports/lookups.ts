@@ -14,6 +14,8 @@ export type ImportCaseRef = {
   clientUnitId: string;
   status: string;
   caseNumber: string | null;
+  caseType: string | null;
+  caseYear: number | null;
   filingNumber: string | null;
   cnr: string | null;
   nextHearingAt: Date | null;
@@ -67,6 +69,8 @@ export async function findCaseByUnitId(
       clientUnitId: true,
       status: true,
       caseNumber: true,
+      caseType: true,
+      caseYear: true,
       filingNumber: true,
       cnr: true,
       nextHearingAt: true,

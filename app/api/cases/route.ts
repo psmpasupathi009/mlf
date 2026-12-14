@@ -8,6 +8,7 @@ import {
 } from "@/lib/api/response";
 import { requirePerm } from "@/lib/api/guard";
 import { prisma } from "@/lib/db/prisma";
+import { findDuplicateCase } from "@/features/cases/server/case-number-dupe";
 import { nextUnitId } from "@/lib/ids";
 import { writeAudit, pickAuditFields } from "@/lib/audit";
 import { createCaseSchema } from "@/lib/validations/cases.schema";
@@ -167,10 +168,12 @@ export const POST = apiHandler(async (request) => {
   const client = await prisma.client.findUnique({ where: { unitId: input.clientUnitId } });
   if (!client) return jsonFail("VALIDATION", "Client not found", 400);
 
-  if (input.caseNumber) {
-    const dupe = await prisma.case.findFirst({ where: { caseNumber: input.caseNumber } });
-    if (dupe) return jsonFail("CONFLICT", "A case with this case number already exists", 409);
-  }
+  const dupe = await findDuplicateCase({
+    caseNumber: input.caseNumber,
+    caseType: input.caseType || null,
+    caseYear: input.caseYear ?? null,
+  });
+  if (dupe) return jsonFail("CONFLICT", dupe.message, 409);
 
   const stageResolved = resolveStageForSave({
     nextStage: input.stage,

@@ -2,6 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { apiHandler, jsonFail, jsonOk } from "@/lib/api/response";
 import { requirePerm } from "@/lib/api/guard";
 import { prisma } from "@/lib/db/prisma";
+import { findDuplicateCase } from "@/features/cases/server/case-number-dupe";
 import { writeAudit, pickAuditFields, diffAudit } from "@/lib/audit";
 import { updateCaseSchema } from "@/lib/validations/cases.schema";
 import { toCaseSummary, toHearingSummary } from "@/features/cases/server/serialize";
@@ -135,11 +136,15 @@ export const PATCH = apiHandler(async (request, context) => {
   }
   const input = parsed.data;
 
-  if (input.caseNumber) {
-    const dupe = await prisma.case.findFirst({
-      where: { caseNumber: input.caseNumber, id: { not: item.id } },
+  // Duplicate = same type + number + year as another case (merged with stored values).
+  if (input.caseNumber !== undefined || input.caseType !== undefined || input.caseYear !== undefined) {
+    const dupe = await findDuplicateCase({
+      caseNumber: input.caseNumber !== undefined ? input.caseNumber || null : item.caseNumber,
+      caseType: input.caseType !== undefined ? input.caseType || null : item.caseType,
+      caseYear: input.caseYear !== undefined ? input.caseYear ?? null : item.caseYear,
+      excludeId: item.id,
     });
-    if (dupe) return jsonFail("CONFLICT", "A case with this case number already exists", 409);
+    if (dupe) return jsonFail("CONFLICT", dupe.message, 409);
   }
 
   const caseNumberNewlySet = Boolean(input.caseNumber) && !item.caseNumber;

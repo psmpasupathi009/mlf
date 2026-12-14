@@ -245,8 +245,8 @@ model Case {
   unitId                String     @unique
   clientId              String     @db.ObjectId
   clientUnitId          String
-  /// Optional; sparse uniqueness checked in app (Mongo unique index would reject
-  /// multiple nulls under some drivers, so we validate manually on write).
+  /// Optional. Unique per case type + number + year, checked in app
+  /// (features/cases/server/case-number-dupe.ts): O.P. 98/25 and O.S. 98/25 both allowed.
   caseNumber            String?
   /// Filing number (before registration number is allotted)
   filingNumber          String?
@@ -286,7 +286,7 @@ model Case {
   @@index([clientId])
   @@index([clientUnitId])
   @@index([status])
-  @@index([caseNumber])
+  @@index([caseType, caseNumber, caseYear])
   @@index([nextHearingAt])
   @@index([primaryAdvocateMobile])
   @@index([battaDue])

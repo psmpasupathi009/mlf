@@ -11,6 +11,8 @@ import {
 import { parseIstDateInput } from "@/lib/utils/ist";
 import { findCaseByUnitId, findClientByUnitId } from "@/lib/imports/lookups";
 import { IMPORT_CASE_COLUMNS } from "@/lib/imports/columns";
+import { findDuplicateCase } from "@/features/cases/server/case-number-dupe";
+import { caseNumberKey, caseNumberLabel } from "@/features/cases/lib/case-number";
 
 const VALID_STATUS = new Set<string>([
   ...CASE_PIPELINE_STATUSES,
@@ -26,6 +28,7 @@ export const POST = createImportHandler({
   audit: { action: "case.import", entity: "Case" },
   async processRows(rows, { user, dryRun, canEdit }) {
     const results = [];
+    const seenKeys = new Set<string>();
 
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i]!;
@@ -43,22 +46,6 @@ export const POST = createImportHandler({
           continue;
         }
 
-        if (row.caseNumber) {
-          const dupe = await prisma.case.findFirst({
-            where: { caseNumber: row.caseNumber },
-            select: { unitId: true },
-          });
-          if (dupe && dupe.unitId !== row.unitId) {
-            results.push({
-              row: rowNum,
-              unitId: row.unitId || null,
-              status: "error" as const,
-              message: "Case number already exists",
-            });
-            continue;
-          }
-        }
-
         const existingByUnitId = row.unitId
           ? await findCaseByUnitId(row.unitId)
           : null;
@@ -72,6 +59,38 @@ export const POST = createImportHandler({
               "Case unitId not found (remove unitId to create a new case)",
           });
           continue;
+        }
+
+        // Duplicate = same case type + number + year (O.P. 98/25 and O.S. 98/25 are both fine).
+        const dupeKeyInput = {
+          caseNumber: row.caseNumber || existingByUnitId?.caseNumber || null,
+          caseType: row.caseType || existingByUnitId?.caseType || null,
+          caseYear: existingByUnitId?.caseYear ?? null,
+        };
+        const dupeKey = caseNumberKey(dupeKeyInput);
+        if (dupeKey) {
+          if (seenKeys.has(dupeKey)) {
+            results.push({
+              row: rowNum,
+              unitId: row.unitId || null,
+              status: "error" as const,
+              message: `${caseNumberLabel(dupeKeyInput)} repeats an earlier row in this file`,
+            });
+            continue;
+          }
+          const dupe = await findDuplicateCase({
+            ...dupeKeyInput,
+            excludeId: existingByUnitId?.id,
+          });
+          if (dupe) {
+            results.push({
+              row: rowNum,
+              unitId: row.unitId || null,
+              status: "error" as const,
+              message: dupe.message,
+            });
+            continue;
+          }
         }
 
         if (existingByUnitId && !canEdit) {
@@ -158,6 +177,9 @@ export const POST = createImportHandler({
           agreedFee,
           notes: row.notes || undefined,
         };
+
+        // Reserve the key once the row passes validation (dry run and real save).
+        if (dupeKey) seenKeys.add(dupeKey);
 
         if (dryRun) {
           results.push({
