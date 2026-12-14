@@ -39,6 +39,7 @@ export function PaymentFormDialog({
   onOpenChange,
   defaultClientUnitId,
   defaultCaseUnitId,
+  defaultType,
   payment,
   onSaved,
 }: {
@@ -46,6 +47,12 @@ export function PaymentFormDialog({
   onOpenChange: (open: boolean) => void;
   defaultClientUnitId?: string | null;
   defaultCaseUnitId?: string | null;
+  /**
+   * Preset purpose for a new payment (e.g. "expense_advance" from the case
+   * expense account). Such money is usually already in hand, so it starts as
+   * Paid today.
+   */
+  defaultType?: string;
   /** When set, dialog edits via PATCH. */
   payment?: (PaymentSummary & { clientName?: string | null }) | null;
   onSaved: () => void;
@@ -94,15 +101,15 @@ export function PaymentFormDialog({
             : null
         );
         setCaseUnitId(defaultCaseUnitId ?? "");
-        setType("advance");
+        setType(defaultType ?? "advance");
         setAmount("");
-        setStatus("pending");
-        setPaidOn("");
+        setStatus(defaultType ? "paid" : "pending");
+        setPaidOn(defaultType ? istDateKey() : "");
         setNotes("");
       }
       setError("");
     })();
-  }, [open, defaultClientUnitId, defaultCaseUnitId, payment, onOpenChange]);
+  }, [open, defaultClientUnitId, defaultCaseUnitId, defaultType, payment, onOpenChange]);
 
   useEffect(() => {
     if (!open || !caseUnitId.trim()) {

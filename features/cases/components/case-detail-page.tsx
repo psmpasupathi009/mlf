@@ -36,7 +36,7 @@ import type { ClientSummary } from "@/features/clients/server/serialize";
 import type { DocumentSummary } from "@/features/documents/server/serialize";
 import { CaseFormDialog } from "@/features/cases/components/case-form-dialog";
 import { DeleteCaseDialog } from "@/features/cases/components/delete-case-dialog";
-import { CaseExpensesCard } from "@/features/expenses/components/case-expenses-card";
+import { CaseExpenseAccountCard } from "@/features/accounts/components/case-expense-account-card";
 import { isModuleEnabled } from "@/config/company/modules";
 import { AddHearingDialog } from "@/features/cases/components/add-hearing-dialog";
 import { AdjournHearingDialog } from "@/features/cases/components/adjourn-hearing-dialog";
@@ -645,11 +645,13 @@ export function CaseDetailPage({
         </Card>
       ) : null}
 
-      {!clientPortal && isModuleEnabled("expenses") && can("expenses", "view") ? (
-        <CaseExpensesCard
+      {!clientPortal && (can("accounts", "view") || can("expenses", "view")) ? (
+        <CaseExpenseAccountCard
           caseUnitId={item.unitId}
           caseLabel={[item.caseType, item.caseNumber].filter(Boolean).join(" ") || item.unitId}
-          canCreate={can("expenses", "create")}
+          clientUnitId={item.clientUnitId}
+          canRecordMoney={can("accounts", "create")}
+          canAddExpense={isModuleEnabled("expenses") && can("expenses", "create")}
         />
       ) : null}
 

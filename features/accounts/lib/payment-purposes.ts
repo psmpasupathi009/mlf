@@ -10,6 +10,7 @@ export const PAYMENT_PURPOSES = [
   "copying",
   "travel",
   "clerkage",
+  "expense_advance",
   "other",
 ] as const;
 
@@ -23,7 +24,12 @@ export const FEE_PURPOSES: readonly PaymentPurpose[] = [
   "consultation",
 ] as const;
 
+/**
+ * Money received from the client for case expenses. These are the CREDITS of
+ * the case expense account (features/accounts/server/expense-ledger.ts).
+ */
 export const ACTUALS_PURPOSES: readonly PaymentPurpose[] = [
+  "expense_advance",
   "court_fee",
   "stamp",
   "copying",
@@ -42,6 +48,7 @@ export const PAYMENT_PURPOSE_LABELS: Record<PaymentPurpose, string> = {
   copying: "Copying",
   travel: "Travel",
   clerkage: "Clerkage",
+  expense_advance: "Expense advance",
   other: "Other",
 };
 

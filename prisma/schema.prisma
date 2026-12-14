@@ -50,6 +50,8 @@ enum PaymentType {
   copying
   travel
   clerkage
+  /// Lump sum from the client for case expenses (credit in the case expense account)
+  expense_advance
   other
 }
 

@@ -32,6 +32,7 @@ import type { ClientSummary } from "@/features/clients/server/serialize";
 import type { DocumentSummary } from "@/features/documents/server/serialize";
 import type { PaymentSummary } from "@/features/accounts/server/serialize";
 import type { FeeRollup } from "@/features/accounts/server/fee-rollup";
+import { ClientExpenseAccountCard } from "@/features/accounts/components/client-expense-account-card";
 import { ClientFormDialog } from "@/features/clients/components/client-form-dialog";
 import { UploadDocumentDialog } from "@/features/documents/components/upload-document-dialog";
 import { CaseDocumentsPanel } from "@/features/documents/components/case-documents-panel";
@@ -516,6 +517,10 @@ export function ClientDetailPage({
             )}
           </CardContent>
         </Card>
+      ) : null}
+
+      {can("accounts", "view") || can("expenses", "view") ? (
+        <ClientExpenseAccountCard clientUnitId={client.unitId} />
       ) : null}
 
       {can("cases", "view") ? (

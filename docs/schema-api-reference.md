@@ -373,3 +373,19 @@ Deleting from the site never removes database rows.
 - `POST /api/expenses` (multipart): add `kind` and, for case, `caseUnitId` (required). `PATCH` accepts the same.
 - Export `type=expenses` takes the same `kind` filter and adds `kind`, `caseUnitId`, `caseNumber` columns.
 - Permissions unchanged: `expenses.view|create|edit` (Admin + Sub admin by default).
+
+## Case expense account (credit / debit / balance)
+
+Only **case** expenses. Office expenses and lawyer's fees are never included.
+
+| | Source | Rule |
+|---|---|---|
+| Credit (+) | `CashPayment` | `status = paid`, `type` in actuals (`expense_advance`, `court_fee`, `stamp`, `copying`, `travel`, `clerkage`, `other`), linked by `caseUnitId` |
+| Debit (−) | `OfficeExpense` | `kind = "case"`, not voided, linked by `caseUnitId` |
+| Balance | | credit − debit. Positive = money left; negative = client owes |
+
+- `GET /api/cases/:unitId/expense-ledger` → `{ ledger: { received, spent, balance, pendingReceived, entries[{date, kind, unitId, label, note, amount, runningBalance}] } }`
+- `GET /api/clients/:unitId/expense-ledger` → `{ ledger: { rows[{caseUnitId|null, caseLabel, received, spent, balance}], received, spent, balance } }`
+- Access: office staff with `accounts.view` or `expenses.view`.
+- New payment purpose `expense_advance` ("Expense advance") for a lump sum given for case expenses.
+- Logic: `features/accounts/server/expense-ledger.ts`.
