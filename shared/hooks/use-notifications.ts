@@ -9,6 +9,7 @@ import {
   onNotificationsChanged,
 } from "@/features/notifications/lib/notifications-sync";
 import { useNotificationStream } from "@/shared/hooks/use-notification-stream";
+import { playNotificationSound } from "@/shared/lib/notification-sound";
 
 type ListEnvelope = {
   data?: NotificationPayload[];
@@ -30,6 +31,8 @@ export function useNotifications() {
   const knownIds = useRef(new Set<string>());
   const marking = useRef(new Set<string>());
   const skipNextSync = useRef(false);
+  /** Last unread count from the server; null until the first fetch (no chime on page load). */
+  const lastFetchedUnread = useRef<number | null>(null);
 
   const refreshUnread = useCallback(async () => {
     const countRes = await apiFetch<UnreadEnvelope>(
@@ -37,6 +40,10 @@ export function useNotifications() {
     );
     if (countRes.ok && typeof countRes.data?.unread === "number") {
       const next = countRes.data.unread;
+      if (lastFetchedUnread.current !== null && next > lastFetchedUnread.current) {
+        playNotificationSound();
+      }
+      lastFetchedUnread.current = next;
       setUnread((prev) => {
         if (listLoadedRef.current && next > prev) {
           queueMicrotask(() => {
@@ -78,6 +85,7 @@ export function useNotifications() {
     }
 
     if (countRes.ok && typeof countRes.data?.unread === "number") {
+      lastFetchedUnread.current = countRes.data.unread;
       setUnread(countRes.data.unread);
     }
     listLoadedRef.current = true;
@@ -127,6 +135,7 @@ export function useNotifications() {
       )
     );
     setUnread(0);
+    lastFetchedUnread.current = 0;
     skipNextSync.current = true;
     emitNotificationsChanged();
     return true;

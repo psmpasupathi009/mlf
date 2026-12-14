@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetch } from "@/lib/api/client";
 import { CHAT_CHANGED_EVENT } from "@/features/chat/lib/types";
+import { playNotificationSound } from "@/shared/lib/notification-sound";
 
 const POLL_MS = 30_000;
 
@@ -11,6 +12,8 @@ export function useChatUnread(enabled: boolean) {
   const [count, setCount] = useState(0);
   const inFlight = useRef(false);
   const again = useRef(false);
+  /** null until the first fetch, so opening the app does not chime. */
+  const lastCount = useRef<number | null>(null);
 
   // One request at a time; a refresh asked for meanwhile (e.g. right after
   // reading a chat) runs once more when the current one finishes.
@@ -27,7 +30,13 @@ export function useChatUnread(enabled: boolean) {
         const { ok, data } = await apiFetch<{ count: number }>(
           "/api/chat/unread-count"
         );
-        if (ok && typeof data?.count === "number") setCount(data.count);
+        if (ok && typeof data?.count === "number") {
+          if (lastCount.current !== null && data.count > lastCount.current) {
+            playNotificationSound();
+          }
+          lastCount.current = data.count;
+          setCount(data.count);
+        }
       } while (again.current);
     } finally {
       inFlight.current = false;

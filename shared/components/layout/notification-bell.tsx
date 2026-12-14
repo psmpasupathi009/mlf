@@ -1,7 +1,8 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, ChevronRight } from "lucide-react";
+import { Bell, ChevronRight, Volume2, VolumeX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -14,11 +15,25 @@ import {
 import { useNotifications } from "@/shared/hooks/use-notifications";
 import { NotificationItem } from "@/features/notifications/components/notification-item";
 import type { NotificationPayload } from "@/lib/notifications/sse-hub";
+import {
+  isNotificationSoundMuted,
+  playNotificationSound,
+  setNotificationSoundMuted,
+} from "@/shared/lib/notification-sound";
 
 export function NotificationBell() {
   const router = useRouter();
   const { items, unread, loading, ensureList, markRead, markAllRead } =
     useNotifications();
+  const [muted, setMuted] = useState(false);
+  useEffect(() => setMuted(isNotificationSoundMuted()), []);
+
+  function toggleSound() {
+    const next = !muted;
+    setNotificationSoundMuted(next);
+    setMuted(next);
+    if (!next) playNotificationSound({ force: true });
+  }
 
   async function openItem(item: NotificationPayload) {
     if (!item.readAt) await markRead(item.unitId);
@@ -77,17 +92,30 @@ export function NotificationBell() {
               </Badge>
             ) : null}
           </button>
-          {unread > 0 ? (
+          <div className="flex items-center gap-1 self-start sm:self-auto">
             <Button
               type="button"
               variant="ghost"
-              size="sm"
-              className="h-7 self-start px-2 text-xs text-muted-foreground hover:text-navy sm:self-auto"
-              onClick={() => void markAllRead()}
+              size="icon"
+              className="size-7 text-muted-foreground hover:text-navy"
+              onClick={toggleSound}
+              aria-label={muted ? "Turn notification sound on" : "Turn notification sound off"}
+              title={muted ? "Sound off — click to turn on" : "Sound on — click to mute"}
             >
-              Mark all read
+              {muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
             </Button>
-          ) : null}
+            {unread > 0 ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-7 px-2 text-xs text-muted-foreground hover:text-navy"
+                onClick={() => void markAllRead()}
+              >
+                Mark all read
+              </Button>
+            ) : null}
+          </div>
         </div>
         <DropdownMenuSeparator className="m-0" />
         <div className="max-h-[min(24rem,55vh)] overflow-y-auto p-1.5">
