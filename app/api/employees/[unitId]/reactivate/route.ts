@@ -10,7 +10,7 @@ export const POST = apiHandler(async (request, context) => {
 
   const { unitId } = (await context.params) ?? {};
   const target = unitId ? await prisma.user.findUnique({ where: { unitId } }) : null;
-  if (!target) return jsonFail("NOT_FOUND", "Employee not found", 404);
+  if (!target || target.deletedAt) return jsonFail("NOT_FOUND", "Employee not found", 404);
 
   const before = pickAuditFields(target as Record<string, unknown>, ["isActive"] as const);
 

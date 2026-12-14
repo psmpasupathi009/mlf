@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { KeyRound, MoreHorizontal, Pencil, UserCheck, UserX } from "lucide-react";
+import { KeyRound, MoreHorizontal, Pencil, Trash2, UserCheck, UserX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -18,27 +18,32 @@ type Props = {
   employee: EmployeeSummary;
   canEdit: boolean;
   canDeactivate: boolean;
+  canDelete?: boolean;
   isSelf: boolean;
   busy: boolean;
   onEdit: () => void;
   onResetPin: () => void | Promise<void>;
   onDeactivate: () => void | Promise<void>;
   onReactivate: () => void | Promise<void>;
+  /** Opens the delete confirmation (does not delete by itself). */
+  onDelete?: () => void;
 };
 
 export function EmployeeRowActions({
   employee,
   canEdit,
   canDeactivate,
+  canDelete = false,
   isSelf,
   busy,
   onEdit,
   onResetPin,
   onDeactivate,
   onReactivate,
+  onDelete,
 }: Props) {
   const [open, setOpen] = useState(false);
-  const showOverflow = canEdit || (canDeactivate && !isSelf);
+  const showOverflow = canEdit || ((canDeactivate || canDelete) && !isSelf);
   if (!canEdit && !showOverflow) {
     return <span className="text-xs text-muted-foreground">—</span>;
   }
@@ -131,6 +136,22 @@ export function EmployeeRowActions({
                   Reactivate
                 </DropdownMenuItem>
               )
+            ) : null}
+            {canDelete && !isSelf && onDelete ? (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  variant="destructive"
+                  disabled={busy}
+                  onSelect={() => {
+                    setOpen(false);
+                    onDelete();
+                  }}
+                >
+                  <Trash2 />
+                  Delete employee
+                </DropdownMenuItem>
+              </>
             ) : null}
           </DropdownMenuContent>
         </DropdownMenu>

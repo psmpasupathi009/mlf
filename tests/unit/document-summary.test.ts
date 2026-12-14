@@ -20,6 +20,7 @@ function fakeDoc(overrides: Partial<Document> = {}): Document {
     fileKey: "docs/a.pdf",
     originalName: "vakalat.pdf",
     uploadedById: "user1",
+    deletedAt: null,
     createdAt: new Date("2026-01-15T10:00:00.000Z"),
     ...overrides,
   };

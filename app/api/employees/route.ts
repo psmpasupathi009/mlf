@@ -1,6 +1,6 @@
 import { apiHandler, jsonFail, jsonOk, jsonOkList, parsePagination } from "@/lib/api/response";
 import { requirePerm } from "@/lib/api/guard";
-import { prisma } from "@/lib/db/prisma";
+import { NOT_DELETED, prisma } from "@/lib/db/prisma";
 import { nextUnitId } from "@/lib/ids";
 import { writeAudit, pickAuditFields } from "@/lib/audit";
 import { normalizeMobile } from "@/lib/auth/mobile";
@@ -35,6 +35,8 @@ export const GET = apiHandler(async (request) => {
   const where: Prisma.UserWhereInput = {
     // Portal client logins are not office employees
     NOT: { roles: { equals: ["client"] } },
+    // Soft-deleted employees are kept in the DB but never listed.
+    AND: [NOT_DELETED],
     ...(q
       ? {
           OR: [
@@ -86,6 +88,13 @@ export const POST = apiHandler(async (request) => {
   }
 
   const existing = await prisma.user.findUnique({ where: { mobile } });
+  if (existing?.deletedAt) {
+    return jsonFail(
+      "CONFLICT",
+      `This mobile number belongs to deleted employee ${existing.unitId}${existing.name ? ` (${existing.name})` : ""}. Use another number or ask the developer to restore that employee.`,
+      409
+    );
+  }
   if (existing) {
     return jsonFail("CONFLICT", "This mobile number is already registered", 409);
   }

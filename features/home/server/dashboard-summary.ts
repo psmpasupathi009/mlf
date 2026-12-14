@@ -1,6 +1,6 @@
 import type { User } from "@prisma/client";
 import { hasPermission } from "@/lib/rbac";
-import { prisma } from "@/lib/db/prisma";
+import { NOT_DELETED, prisma } from "@/lib/db/prisma";
 import {
   istDateKey,
   istDayBounds,
@@ -295,7 +295,7 @@ export async function buildDashboardSummary(
 
   const employeesPromise = canEmployees
     ? Promise.all([
-        prisma.user.count(),
+        prisma.user.count({ where: NOT_DELETED }),
         prisma.user.count({ where: { isActive: true } }),
         prisma.user.count({
           where: { isActive: true, roles: { has: "advocate" } },

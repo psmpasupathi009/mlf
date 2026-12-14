@@ -33,6 +33,7 @@ import type { PublicUser } from "@/lib/auth/session";
 import type { EmployeeSummary } from "@/features/employees/server/serialize";
 import { EmployeeFormDialog } from "@/features/employees/components/employee-form-dialog";
 import { EmployeeRowActions } from "@/features/employees/components/employee-row-actions";
+import { ConfirmDeleteDialog } from "@/shared/components/feedback/confirm-delete-dialog";
 import { ROLE_LABELS, roleLabel } from "@/config/company/permissions-defaults";
 import type { UserRole } from "@prisma/client";
 import { useDebouncedValue } from "@/shared/hooks/use-debounced-value";
@@ -82,6 +83,7 @@ export function EmployeesPage({ user }: { user: PublicUser }) {
   const [importOpen, setImportOpen] = useState(false);
   const [editing, setEditing] = useState<EmployeeSummary | null>(null);
   const [actionBusyId, setActionBusyId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<EmployeeSummary | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -105,6 +107,22 @@ export function EmployeesPage({ user }: { user: PublicUser }) {
       await load();
     })();
   }, [load]);
+
+  async function confirmDelete() {
+    if (!deleting) return;
+    setActionBusyId(deleting.unitId);
+    const { ok, data } = await apiFetch(`/api/employees/${deleting.unitId}/delete`, {
+      method: "POST",
+    });
+    setActionBusyId(null);
+    if (!ok) {
+      toast.error(getErrorMessage(data as Record<string, unknown>, "Could not delete employee"));
+      return;
+    }
+    toast.success(`Employee ${deleting.unitId} deleted`);
+    setDeleting(null);
+    void load();
+  }
 
   async function handleAction(unitId: string, action: "deactivate" | "reactivate" | "force-reset-pin") {
     setActionBusyId(unitId);
@@ -358,6 +376,8 @@ export function EmployeesPage({ user }: { user: PublicUser }) {
                           onResetPin={() => handleAction(emp.unitId, "force-reset-pin")}
                           onDeactivate={() => handleAction(emp.unitId, "deactivate")}
                           onReactivate={() => handleAction(emp.unitId, "reactivate")}
+                          canDelete={can("delete")}
+                          onDelete={() => setDeleting(emp)}
                         />
                       </TableCell>
                     </TableRow>
@@ -385,6 +405,16 @@ export function EmployeesPage({ user }: { user: PublicUser }) {
         sampleHref="/samples/employees.sample.csv"
         columnsHint="Required: mobile, name, designation. Optional unitId to update. Roles come from designation defaults."
         onImported={load}
+      />
+      <ConfirmDeleteDialog
+        open={Boolean(deleting)}
+        onOpenChange={(v) => !v && setDeleting(null)}
+        title={`Delete employee ${deleting?.name ?? deleting?.unitId ?? ""}?`}
+        description="They will be signed out, cannot sign in again, and will be hidden from the site. Their record stays in the database, and their name still shows on past work, hearings and activity."
+        confirmText={deleting?.unitId ?? ""}
+        busy={Boolean(deleting && actionBusyId === deleting.unitId)}
+        confirmLabel="Delete employee"
+        onConfirm={() => void confirmDelete()}
       />
     </section>
   );

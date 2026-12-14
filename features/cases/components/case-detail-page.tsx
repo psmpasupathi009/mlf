@@ -7,6 +7,7 @@ import {
   CalendarPlus,
   MapPin,
   Pencil,
+  Trash2,
   Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -34,6 +35,7 @@ import type {
 import type { ClientSummary } from "@/features/clients/server/serialize";
 import type { DocumentSummary } from "@/features/documents/server/serialize";
 import { CaseFormDialog } from "@/features/cases/components/case-form-dialog";
+import { DeleteCaseDialog } from "@/features/cases/components/delete-case-dialog";
 import { AddHearingDialog } from "@/features/cases/components/add-hearing-dialog";
 import { AdjournHearingDialog } from "@/features/cases/components/adjourn-hearing-dialog";
 import { CaseCourtStatusStrip } from "@/features/cases/components/case-court-status-strip";
@@ -81,6 +83,7 @@ export function CaseDetailPage({
   const [detail, setDetail] = useState<DetailResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [editOpen, setEditOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [hearingOpen, setHearingOpen] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [uploadType, setUploadType] = useState<DocumentTypeValue>("other");
@@ -274,6 +277,18 @@ export function CaseDetailPage({
               >
                 <Pencil className="size-4" />
                 Edit
+              </Button>
+            ) : null}
+            {can("cases", "delete") && !clientPortal ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="w-full text-destructive hover:bg-destructive/10 hover:text-destructive sm:w-auto"
+                onClick={() => setDeleteOpen(true)}
+              >
+                <Trash2 className="size-4" />
+                Delete
               </Button>
             ) : null}
           </div>
@@ -645,6 +660,12 @@ export function CaseDetailPage({
           setFee(nextFee);
           void load();
         }}
+      />
+      <DeleteCaseDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        caseUnitId={item.unitId}
+        caseLabel={[item.caseType, item.caseNumber].filter(Boolean).join(" ") || item.unitId}
       />
       <AddHearingDialog
         open={hearingOpen}

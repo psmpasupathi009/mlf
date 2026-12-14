@@ -1,7 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { apiHandler, jsonFail, jsonOk } from "@/lib/api/response";
 import { requirePerm } from "@/lib/api/guard";
-import { prisma } from "@/lib/db/prisma";
+import { NOT_DELETED, prisma } from "@/lib/db/prisma";
 import { findDuplicateCase } from "@/features/cases/server/case-number-dupe";
 import { writeAudit, pickAuditFields, diffAudit } from "@/lib/audit";
 import { updateCaseSchema } from "@/lib/validations/cases.schema";
@@ -281,4 +281,68 @@ export const PATCH = apiHandler(async (request, context) => {
   }
 
   return jsonOk({ case: toCaseSummary(updated) });
+});
+
+/**
+ * Delete a case (cases.delete) — SOFT delete. Nothing is removed from the
+ * database: the case and its hearings and documents get `deletedAt` and are
+ * hidden everywhere (lib/db/prisma.ts). Payments, waivers, tasks, dak and
+ * appointments are left as they are. `?check=1` only reports what is linked.
+ */
+export const DELETE = apiHandler(async (request, context) => {
+  const { user, response } = await requirePerm(request, "cases", "delete");
+  if (!user) return response;
+
+  const { unitId } = (await context.params) ?? {};
+  const item = unitId ? await prisma.case.findUnique({ where: { unitId } }) : null;
+  if (!item) return jsonFail("NOT_FOUND", "Case not found", 404);
+
+  const byCase = { caseId: item.id };
+  const [payments, waivers, hearings, documents, tasks, dak, appointments] =
+    await Promise.all([
+      prisma.cashPayment.count({ where: byCase }),
+      prisma.feeWaiver.count({ where: byCase }),
+      prisma.hearing.count({ where: byCase }),
+      prisma.document.count({ where: byCase }),
+      prisma.officeTask.count({ where: { caseUnitId: item.unitId } }),
+      prisma.dakEntry.count({ where: { caseUnitId: item.unitId } }),
+      prisma.appointment.count({ where: byCase }),
+    ]);
+  const linked = { payments, waivers, hearings, documents, tasks, dak, appointments };
+
+  if (new URL(request.url).searchParams.get("check") === "1") {
+    return jsonOk({ unitId: item.unitId, linked, canDelete: true, blockedReason: null });
+  }
+
+  const deletedAt = new Date();
+  await prisma.$transaction([
+    prisma.hearing.updateMany({ where: { ...byCase, ...NOT_DELETED }, data: { deletedAt } }),
+    prisma.document.updateMany({ where: { ...byCase, ...NOT_DELETED }, data: { deletedAt } }),
+    prisma.case.update({
+      where: { id: item.id },
+      data: { deletedAt, deletedById: user.id },
+    }),
+  ]);
+
+  await writeAudit({
+    actorUnitId: user.unitId,
+    action: "case.delete",
+    entity: "Case",
+    entityUnitId: item.unitId,
+    meta: {
+      before: pickAuditFields(item as Record<string, unknown>, [
+        "caseNumber",
+        "caseType",
+        "caseYear",
+        "clientUnitId",
+        "courtName",
+        "status",
+        "stage",
+      ] as const),
+      linked,
+      softDelete: true,
+    },
+  });
+
+  return jsonOk({ deleted: true, unitId: item.unitId });
 });

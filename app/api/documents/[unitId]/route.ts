@@ -2,7 +2,6 @@ import { apiHandler, jsonFail, jsonOk } from "@/lib/api/response";
 import { requireUser } from "@/lib/api/guard";
 import { prisma } from "@/lib/db/prisma";
 import { writeAudit, pickAuditFields } from "@/lib/audit";
-import { storage } from "@/lib/storage";
 import { canMutateDocument } from "@/features/documents/server/access";
 
 export const DELETE = apiHandler(async (request, context) => {
@@ -19,8 +18,11 @@ export const DELETE = apiHandler(async (request, context) => {
     return jsonFail("FORBIDDEN", "You don’t have access. Ask admin.", 403);
   }
 
-  await storage.delete(doc.fileKey);
-  await prisma.document.delete({ where: { id: doc.id } });
+  // Soft delete: keep the record and the stored file; hide it from the site.
+  await prisma.document.update({
+    where: { id: doc.id },
+    data: { deletedAt: new Date() },
+  });
 
   await writeAudit({
     actorUnitId: user.unitId,

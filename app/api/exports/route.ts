@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import { apiHandler, jsonFail } from "@/lib/api/response";
 import { requirePerm, requireUser } from "@/lib/api/guard";
 import { hasPermission } from "@/lib/rbac";
-import { prisma } from "@/lib/db/prisma";
+import { NOT_DELETED, prisma } from "@/lib/db/prisma";
 import { rateLimit } from "@/lib/rate-limit";
 import { clientRateKey } from "@/lib/rate-limit/client-key";
 import {
@@ -243,6 +243,7 @@ export const GET = apiHandler(async (request) => {
     const { user, response } = await requirePerm(request, "employees", "view");
     if (!user) return response;
     const rows = await prisma.user.findMany({
+      where: NOT_DELETED,
       orderBy: { createdAt: "desc" },
       take: 5000,
       select: {

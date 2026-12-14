@@ -351,3 +351,15 @@ Path params are always **`[unitId]`** (public), never Mongo `_id`.
 - [application-flows.md](./application-flows.md) — deeper flow notes  
 - [prisma-database.md](./prisma-database.md) — Atlas connect / deploy  
 - [prisma/data/README.md](../prisma/data/README.md) — CSV import order  
+
+## Soft delete (nothing is erased)
+
+Deleting from the site never removes database rows.
+
+| What | API | Effect |
+|---|---|---|
+| Case | `DELETE /api/cases/:unitId` (`cases.delete`; `?check=1` = preview counts) | Case + its hearings + documents get `deletedAt`; hidden everywhere. Payments, waivers, tasks, dak, appointments unchanged. |
+| Document | `DELETE /api/documents/:unitId` | `deletedAt` set; stored file kept. |
+| Employee | `POST /api/employees/:unitId/delete` (`employees.delete`) | `isActive=false`, `deletedAt` set, sessions revoked; hidden from employee list/export; name still shown on past records. |
+
+`lib/db/prisma.ts` adds the "not deleted" filter to every read of Case, Hearing and Document. `prismaWithDeleted` sees everything (for restore/audit). To restore, unset `deletedAt` (and for employees set `isActive=true`).
