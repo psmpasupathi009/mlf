@@ -95,6 +95,14 @@ enum OfficeExpenseCategory {
   professional_services
   misc
   others
+  // Case expenses (OfficeExpense.kind = "case")
+  court_fee
+  batta_process
+  stamp_paper
+  notary
+  typing_xerox
+  court_travel
+  filing_charges
 }
 
 enum ExpensePaymentMode {
@@ -469,6 +477,14 @@ model OfficeExpense {
   voidedAt           DateTime?
   voidedById         String?               @db.ObjectId
   voidReason         String?
+  /// "office" | "case". Missing on old rows = office.
+  kind               String?
+  /// What "Others" means for this entry (typed by the user, e.g. "Courier").
+  otherCategory      String?
+  /// Set when kind = "case" (record only — does not change what the client owes).
+  caseId             String?               @db.ObjectId
+  caseUnitId         String?
+  clientUnitId       String?
   createdById        String?               @db.ObjectId
   createdAt          DateTime              @default(now())
   updatedAt          DateTime              @updatedAt
@@ -478,6 +494,8 @@ model OfficeExpense {
   @@index([voidedAt])
   @@index([createdAt])
   @@index([billDocumentUnitId])
+  @@index([kind])
+  @@index([caseUnitId])
 }
 
 model Document {

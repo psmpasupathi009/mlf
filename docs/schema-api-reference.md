@@ -363,3 +363,13 @@ Deleting from the site never removes database rows.
 | Employee | `POST /api/employees/:unitId/delete` (`employees.delete`) | `isActive=false`, `deletedAt` set, sessions revoked; hidden from employee list/export; name still shown on past records. |
 
 `lib/db/prisma.ts` adds the "not deleted" filter to every read of Case, Hearing and Document. `prismaWithDeleted` sees everything (for restore/audit). To restore, unset `deletedAt` (and for employees set `isActive=true`).
+
+## Expenses: Office + Case
+
+`OfficeExpense.kind` = `"office"` | `"case"` (missing on old rows = office). Case expenses also store `caseId`, `caseUnitId`, `clientUnitId`. They are a **record only** and never change what the client owes (Accounts untouched).
+
+- Case categories: `court_fee`, `batta_process`, `stamp_paper`, `notary`, `typing_xerox`, `court_travel`, `filing_charges` (+ shared `misc`, `others`). Office categories are unchanged. The API rejects a category from the other kind.
+- `GET /api/expenses?kind=office|case&caseUnitId=…`: the list follows `kind`. `summary` always returns `totalAmount`, `officeAmount`, `caseAmount` (+ counts) for the current period/category/search.
+- `POST /api/expenses` (multipart): add `kind` and, for case, `caseUnitId` (required). `PATCH` accepts the same.
+- Export `type=expenses` takes the same `kind` filter and adds `kind`, `caseUnitId`, `caseNumber` columns.
+- Permissions unchanged: `expenses.view|create|edit` (Admin + Sub admin by default).

@@ -36,6 +36,8 @@ import type { ClientSummary } from "@/features/clients/server/serialize";
 import type { DocumentSummary } from "@/features/documents/server/serialize";
 import { CaseFormDialog } from "@/features/cases/components/case-form-dialog";
 import { DeleteCaseDialog } from "@/features/cases/components/delete-case-dialog";
+import { CaseExpensesCard } from "@/features/expenses/components/case-expenses-card";
+import { isModuleEnabled } from "@/config/company/modules";
 import { AddHearingDialog } from "@/features/cases/components/add-hearing-dialog";
 import { AdjournHearingDialog } from "@/features/cases/components/adjourn-hearing-dialog";
 import { CaseCourtStatusStrip } from "@/features/cases/components/case-court-status-strip";
@@ -641,6 +643,14 @@ export function CaseDetailPage({
             ) : null}
           </CardContent>
         </Card>
+      ) : null}
+
+      {!clientPortal && isModuleEnabled("expenses") && can("expenses", "view") ? (
+        <CaseExpensesCard
+          caseUnitId={item.unitId}
+          caseLabel={[item.caseType, item.caseNumber].filter(Boolean).join(" ") || item.unitId}
+          canCreate={can("expenses", "create")}
+        />
       ) : null}
 
       <CaseFormDialog

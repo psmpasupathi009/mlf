@@ -130,7 +130,7 @@ export const navItems: NavItem[] = [
   },
   {
     href: "/expenses",
-    label: "Office expenses",
+    label: "Expenses",
     module: "expenses",
     group: "office",
     permission: { module: "expenses", action: "view" },

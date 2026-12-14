@@ -4,7 +4,10 @@ import {
   updateExpenseSchema,
   voidExpenseSchema,
 } from "@/lib/validations/expenses.schema";
-import { EXPENSE_CATEGORIES } from "@/features/expenses/lib/categories";
+import {
+  EXPENSE_CATEGORIES,
+  categoriesForKind,
+} from "@/features/expenses/lib/categories";
 
 describe("createExpenseFieldsSchema", () => {
   const base = {
@@ -44,34 +47,49 @@ describe("createExpenseFieldsSchema", () => {
     ).toBe(false);
   });
 
-  it("rejects missing description", () => {
+  it("note (description) is optional", () => {
     expect(
       createExpenseFieldsSchema.safeParse({ ...base, description: "  " })
         .success
-    ).toBe(false);
+    ).toBe(true);
   });
 
-  it("accepts every category including others", () => {
+  it("accepts every category for its own kind (office / case)", () => {
+    for (const kind of ["office", "case"] as const) {
+      for (const category of categoriesForKind(kind)) {
+        const parsed = createExpenseFieldsSchema.safeParse({
+          ...base,
+          kind,
+          ...(kind === "case" ? { caseUnitId: "CSE-00001" } : {}),
+          category,
+          ...(category === "others" ? { otherCategory: "Courier" } : {}),
+        });
+        expect(parsed.success, `${kind}:${category}`).toBe(true);
+      }
+    }
+    // every category belongs to at least one kind
     for (const category of EXPENSE_CATEGORIES) {
-      const parsed = createExpenseFieldsSchema.safeParse({
-        ...base,
-        category,
-        description:
-          category === "others" || category === "misc"
-            ? "Courier packing materials"
-            : base.description,
-      });
-      expect(parsed.success, category).toBe(true);
+      expect(
+        categoriesForKind("office").includes(category) ||
+          categoriesForKind("case").includes(category),
+        category
+      ).toBe(true);
     }
   });
 
-  it("requires a short note for Others / Miscellaneous", () => {
-    const parsed = createExpenseFieldsSchema.safeParse({
+  it("Others needs the typed name of the expense", () => {
+    const missing = createExpenseFieldsSchema.safeParse({ ...base, category: "others" });
+    expect(missing.success).toBe(false);
+    const named = createExpenseFieldsSchema.safeParse({
       ...base,
       category: "others",
-      description: "ab",
+      otherCategory: "Courier",
     });
-    expect(parsed.success).toBe(false);
+    expect(named.success).toBe(true);
+  });
+
+  it("Miscellaneous no longer needs a note", () => {
+    expect(createExpenseFieldsSchema.safeParse({ ...base, category: "misc", description: "" }).success).toBe(true);
   });
 
   it("rejects unknown category", () => {

@@ -12,6 +12,9 @@ export type ExpensesListFilters = {
   to?: Date;
   /** active (default) | void | all */
   status?: "active" | "void" | "all";
+  /** office | case | all (default) */
+  kind?: "office" | "case" | "all";
+  caseUnitId?: string;
 };
 
 function parseDateParam(raw: string | null): Date | undefined {
@@ -36,7 +39,27 @@ export function parseExpensesFilters(
     from: parseDateParam(searchParams.get("from")),
     to: parseDateParam(searchParams.get("to")),
     status,
+    kind: parseKind(searchParams.get("kind")),
+    caseUnitId: searchParams.get("caseUnitId")?.trim() || undefined,
   };
+}
+
+function parseKind(raw: string | null): "office" | "case" | "all" {
+  const v = raw?.trim();
+  return v === "office" || v === "case" ? v : "all";
+}
+
+/** Old rows have no `kind` field — they are office expenses. */
+export const OFFICE_KIND_WHERE: Prisma.OfficeExpenseWhereInput = {
+  OR: [{ kind: "office" }, { kind: { isSet: false } }, { kind: null }],
+};
+
+export function kindWhere(
+  kind: ExpensesListFilters["kind"]
+): Prisma.OfficeExpenseWhereInput | null {
+  if (kind === "office") return OFFICE_KIND_WHERE;
+  if (kind === "case") return { kind: "case" };
+  return null;
 }
 
 export function buildExpensesWhere(
@@ -63,6 +86,10 @@ export function buildExpensesWhere(
     });
   }
 
+  const byKind = kindWhere(filters.kind);
+  if (byKind) and.push(byKind);
+  if (filters.caseUnitId) and.push({ caseUnitId: filters.caseUnitId });
+
   if (filters.q) {
     const q = filters.q;
     and.push({
@@ -71,6 +98,8 @@ export function buildExpensesWhere(
         { vendor: containsInsensitive(q) },
         { description: containsInsensitive(q) },
         { voidReason: containsInsensitive(q) },
+        { caseUnitId: containsInsensitive(q) },
+        { otherCategory: containsInsensitive(q) },
       ],
     });
   }
@@ -78,9 +107,12 @@ export function buildExpensesWhere(
   return and.length ? { AND: and } : {};
 }
 
-/** Where for summary totals — always exclude voided. */
+/**
+ * Where for summary totals — always exclude voided, and ignore the Office/Case
+ * switch so the cards always show both totals.
+ */
 export function buildExpensesSummaryWhere(
   filters: ExpensesListFilters
 ): Prisma.OfficeExpenseWhereInput {
-  return buildExpensesWhere({ ...filters, status: "active" });
+  return buildExpensesWhere({ ...filters, status: "active", kind: "all" });
 }

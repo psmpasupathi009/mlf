@@ -1,12 +1,21 @@
 import { z } from "zod";
 import {
   EXPENSE_CATEGORIES,
+  EXPENSE_KINDS,
   EXPENSE_PAYMENT_MODES,
+  isCategoryForKind,
 } from "@/features/expenses/lib/categories";
 import { parseIstDateInput } from "@/lib/utils/ist";
 
 export const expenseCategoryEnum = z.enum(EXPENSE_CATEGORIES);
 export const expensePaymentModeEnum = z.enum(EXPENSE_PAYMENT_MODES);
+export const expenseKindEnum = z.enum(EXPENSE_KINDS);
+
+/** Empty / missing kind → office (old clients don't send it). */
+const kindField = z.preprocess(
+  (v) => (v === "" || v === null || v === undefined ? "office" : v),
+  expenseKindEnum
+);
 
 const dateStringOrDate = z
   .union([z.string(), z.date()])
@@ -25,19 +34,38 @@ export const expenseFieldsSchema = z
     expenseDate: dateStringOrDate,
     category: expenseCategoryEnum,
     vendor: z.string().trim().max(160).optional().or(z.literal("")),
-    description: z.string().trim().min(1, "Description is required").max(1000),
+    /** Optional note. */
+    description: z.string().trim().max(1000).optional().or(z.literal("")),
+    /** Required when category = others: what the expense was. */
+    otherCategory: z.string().trim().max(80).optional().or(z.literal("")),
     amount: z.coerce.number().positive("Amount must be greater than 0"),
     paymentMode: paymentModeField,
+    kind: kindField,
+    caseUnitId: z.string().trim().max(40).optional().or(z.literal("")),
   })
   .superRefine((data, ctx) => {
-    if (
-      (data.category === "others" || data.category === "misc") &&
-      data.description.trim().length < 3
-    ) {
+    if (data.kind === "case" && !data.caseUnitId) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: "Add a short note describing this expense",
-        path: ["description"],
+        message: "Select the case this expense is for",
+        path: ["caseUnitId"],
+      });
+    }
+    if (!isCategoryForKind(data.kind, data.category)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message:
+          data.kind === "case"
+            ? "Pick a case expense category (court fee, batta, stamp paper…)"
+            : "Pick an office expense category",
+        path: ["category"],
+      });
+    }
+    if (data.category === "others" && (data.otherCategory ?? "").trim().length < 2) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "You picked Others — type what this expense is for",
+        path: ["otherCategory"],
       });
     }
   });
@@ -49,12 +77,8 @@ export const updateExpenseSchema = z
     expenseDate: dateStringOrDate.optional(),
     category: expenseCategoryEnum.optional(),
     vendor: z.string().trim().max(160).optional().or(z.literal("")),
-    description: z
-      .string()
-      .trim()
-      .min(1, "Description is required")
-      .max(1000)
-      .optional(),
+    description: z.string().trim().max(1000).optional().or(z.literal("")),
+    otherCategory: z.string().trim().max(80).optional().or(z.literal("")),
     amount: z.coerce
       .number()
       .positive("Amount must be greater than 0")
@@ -63,18 +87,22 @@ export const updateExpenseSchema = z
       (v) => (v === "" || v === null ? undefined : v),
       expensePaymentModeEnum.optional()
     ),
+    kind: z.preprocess(
+      (v) => (v === "" || v === null ? undefined : v),
+      expenseKindEnum.optional()
+    ),
+    caseUnitId: z.string().trim().max(40).optional().or(z.literal("")),
   })
   .superRefine((data, ctx) => {
     if (
-      data.category &&
-      (data.category === "others" || data.category === "misc") &&
-      data.description !== undefined &&
-      data.description.trim().length < 3
+      data.category === "others" &&
+      data.otherCategory !== undefined &&
+      data.otherCategory.trim().length < 2
     ) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: "Add a short note describing this expense",
-        path: ["description"],
+        message: "You picked Others — type what this expense is for",
+        path: ["otherCategory"],
       });
     }
   });

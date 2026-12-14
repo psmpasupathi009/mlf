@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { Download, Paperclip } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -125,8 +126,17 @@ export function ExpenseDetailDrawer({
                     {rupee(expense.amount)}
                   </p>
                   <p className="mt-1 text-sm text-muted-foreground">
+                    {expense.kind === "case" ? "Case expense" : "Office expense"} ·{" "}
                     {expense.categoryLabel} · {expense.paymentModeLabel}
                   </p>
+                  {expense.case ? (
+                    <Link
+                      href={`/cases/${expense.case.unitId}`}
+                      className="mt-1 inline-block text-sm font-medium text-navy underline-offset-2 hover:underline"
+                    >
+                      Case {expense.case.label}
+                    </Link>
+                  ) : null}
                 </div>
                 {expense.voidedAt ? (
                   <Badge variant="muted">void</Badge>

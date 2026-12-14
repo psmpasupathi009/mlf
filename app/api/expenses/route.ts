@@ -5,11 +5,16 @@ import { prisma } from "@/lib/db/prisma";
 import { nextUnitId } from "@/lib/ids";
 import { writeAudit, pickAuditFields } from "@/lib/audit";
 import { createExpenseFieldsSchema } from "@/lib/validations/expenses.schema";
-import { toExpenseSummary } from "@/features/expenses/server/serialize";
-import { resolveExpenseActorsByIds } from "@/features/expenses/server/actors";
+import { categoryLabel, toExpenseSummary } from "@/features/expenses/server/serialize";
+import {
+  findCaseForExpense,
+  resolveExpenseActorsByIds,
+  resolveExpenseCasesByUnitIds,
+} from "@/features/expenses/server/actors";
 import {
   buildExpensesSummaryWhere,
   buildExpensesWhere,
+  OFFICE_KIND_WHERE,
   parseExpensesFilters,
 } from "@/features/expenses/server/filters";
 import { storage } from "@/lib/storage";
@@ -27,7 +32,8 @@ export const GET = apiHandler(async (request) => {
   const where = buildExpensesWhere(filters);
   const summaryWhere = buildExpensesSummaryWhere(filters);
 
-  const [rows, total, aggregate] = await Promise.all([
+  const sumWhere = (extra: object) => ({ AND: [summaryWhere, extra] });
+  const [rows, total, aggregate, officeAgg, caseAgg] = await Promise.all([
     prisma.officeExpense.findMany({
       where,
       orderBy: [{ expenseDate: "desc" }, { createdAt: "desc" }],
@@ -40,16 +46,28 @@ export const GET = apiHandler(async (request) => {
       _sum: { amount: true },
       _count: { _all: true },
     }),
+    prisma.officeExpense.aggregate({
+      where: sumWhere(OFFICE_KIND_WHERE),
+      _sum: { amount: true },
+      _count: { _all: true },
+    }),
+    prisma.officeExpense.aggregate({
+      where: sumWhere({ kind: "case" }),
+      _sum: { amount: true },
+      _count: { _all: true },
+    }),
   ]);
 
-  const actorMap = await resolveExpenseActorsByIds(
-    rows.flatMap((r) => [r.createdById, r.voidedById])
-  );
+  const [actorMap, caseMap] = await Promise.all([
+    resolveExpenseActorsByIds(rows.flatMap((r) => [r.createdById, r.voidedById])),
+    resolveExpenseCasesByUnitIds(rows.map((r) => r.caseUnitId)),
+  ]);
 
   const data = rows.map((r) =>
     toExpenseSummary(r, {
       createdBy: r.createdById ? actorMap.get(r.createdById) ?? null : null,
       voidedBy: r.voidedById ? actorMap.get(r.voidedById) ?? null : null,
+      caseRef: r.caseUnitId ? caseMap.get(r.caseUnitId) ?? null : null,
     })
   );
 
@@ -60,6 +78,10 @@ export const GET = apiHandler(async (request) => {
     summary: {
       totalAmount: aggregate._sum.amount ?? 0,
       entryCount: aggregate._count._all,
+      officeAmount: officeAgg._sum.amount ?? 0,
+      officeCount: officeAgg._count._all,
+      caseAmount: caseAgg._sum.amount ?? 0,
+      caseCount: caseAgg._count._all,
     },
   });
 });
@@ -84,32 +106,27 @@ export const POST = apiHandler(async (request) => {
 
   const contentType = request.headers.get("content-type") ?? "";
   if (!contentType.includes("multipart/form-data")) {
-    return jsonFail(
-      "VALIDATION",
-      "Upload the expense with a bill attachment (multipart form)",
-      400
-    );
+    return jsonFail("VALIDATION", "Send the expense as a multipart form", 400);
   }
 
   const form = await request.formData();
-  const file = form.get("file");
-  if (!(file instanceof File)) {
-    return jsonFail("VALIDATION", "A bill / receipt file is required", 400);
-  }
-
-  if (file.size > compliance.uploads.maxBytes) {
+  // Bill / receipt is optional.
+  const rawFile = form.get("file");
+  const file = rawFile instanceof File && rawFile.size > 0 ? rawFile : null;
+  if (file && file.size > compliance.uploads.maxBytes) {
     return jsonFail("VALIDATION", "File too large (max 10 MB)", 400);
   }
-
-  const buffer = Buffer.from(await file.arrayBuffer());
 
   const parsed = createExpenseFieldsSchema.safeParse({
     expenseDate: form.get("expenseDate")?.toString() ?? "",
     category: form.get("category")?.toString() ?? "",
     vendor: form.get("vendor")?.toString() ?? "",
     description: form.get("description")?.toString() ?? "",
+    otherCategory: form.get("otherCategory")?.toString() ?? "",
     amount: form.get("amount")?.toString() ?? "",
     paymentMode: form.get("paymentMode")?.toString() || "cash",
+    kind: form.get("kind")?.toString() || "office",
+    caseUnitId: form.get("caseUnitId")?.toString() ?? "",
   });
   if (!parsed.success) {
     return jsonFail(
@@ -121,60 +138,83 @@ export const POST = apiHandler(async (request) => {
   }
   const input = parsed.data;
 
-  const expenseUnitId = await nextUnitId("expense");
-  const docUnitId = await nextUnitId("document");
-
-  let stored;
-  try {
-    stored = await storage.put({
-      buffer,
-      mimeType: file.type || "application/octet-stream",
-      originalName: file.name,
-      folder: expenseUnitId,
-    });
-  } catch (error) {
-    return jsonFail(
-      "VALIDATION",
-      error instanceof Error ? error.message : "Upload failed",
-      400
-    );
+  const linkedCase =
+    input.kind === "case" && input.caseUnitId
+      ? await findCaseForExpense(input.caseUnitId)
+      : null;
+  if (input.kind === "case" && !linkedCase) {
+    return jsonFail("VALIDATION", "Case not found", 400);
   }
 
-  const expense = await prisma.officeExpense.create({
+  const expenseUnitId = await nextUnitId("expense");
+
+  let stored: Awaited<ReturnType<typeof storage.put>> | null = null;
+  if (file) {
+    try {
+      stored = await storage.put({
+        buffer: Buffer.from(await file.arrayBuffer()),
+        mimeType: file.type || "application/octet-stream",
+        originalName: file.name,
+        folder: expenseUnitId,
+      });
+    } catch (error) {
+      return jsonFail(
+        "VALIDATION",
+        error instanceof Error ? error.message : "Upload failed",
+        400
+      );
+    }
+  }
+
+  const otherCategory =
+    input.category === "others" ? input.otherCategory?.trim() || null : null;
+
+  let created = await prisma.officeExpense.create({
     data: {
       unitId: expenseUnitId,
       expenseDate: input.expenseDate,
       category: input.category,
+      otherCategory,
       vendor: input.vendor?.trim() ? input.vendor.trim() : undefined,
-      description: input.description,
+      // Note is optional; keep the record readable without one.
+      description: input.description?.trim() || otherCategory || categoryLabel(input.category),
       amount: input.amount,
       paymentMode: input.paymentMode,
+      kind: input.kind,
+      ...(linkedCase
+        ? {
+            caseId: linkedCase.id,
+            caseUnitId: linkedCase.unitId,
+            clientUnitId: linkedCase.clientUnitId,
+          }
+        : {}),
       createdById: user.id,
     },
   });
 
-  const document = await prisma.document.create({
-    data: {
-      unitId: docUnitId,
-      title: `Bill — ${expenseUnitId}`,
-      docType: "receipt",
-      expenseId: expense.id,
-      expenseUnitId: expense.unitId,
-      fileKey: stored.key,
-      mimeType: stored.mimeType,
-      size: stored.size,
-      originalName: stored.originalName,
-      uploadedById: user.id,
-    },
-  });
-
-  const created = await prisma.officeExpense.update({
-    where: { id: expense.id },
-    data: {
-      billDocumentId: document.id,
-      billDocumentUnitId: document.unitId,
-    },
-  });
+  if (stored) {
+    const document = await prisma.document.create({
+      data: {
+        unitId: await nextUnitId("document"),
+        title: `Bill — ${expenseUnitId}`,
+        docType: "receipt",
+        expenseId: created.id,
+        expenseUnitId: created.unitId,
+        fileKey: stored.key,
+        mimeType: stored.mimeType,
+        size: stored.size,
+        originalName: stored.originalName,
+        uploadedById: user.id,
+      },
+    });
+    created = await prisma.officeExpense.update({
+      where: { id: created.id },
+      data: {
+        billDocumentId: document.id,
+        billDocumentUnitId: document.unitId,
+      },
+    });
+  }
 
   await writeAudit({
     actorUnitId: user.unitId,
@@ -190,9 +230,19 @@ export const POST = apiHandler(async (request) => {
         "amount",
         "paymentMode",
         "billDocumentUnitId",
+        "kind",
+        "caseUnitId",
+        "otherCategory",
       ] as const),
     },
   });
 
-  return jsonOk({ expense: toExpenseSummary(created) }, 201);
+  return jsonOk(
+    {
+      expense: toExpenseSummary(created, {
+        caseRef: linkedCase ? { unitId: linkedCase.unitId, label: linkedCase.label } : null,
+      }),
+    },
+    201
+  );
 });

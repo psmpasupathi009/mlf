@@ -1,17 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { Download, MoreHorizontal, Plus, X } from "lucide-react";
+import { Download, Plus, X } from "lucide-react";
 import { PageHeader } from "@/shared/components/data/page-header";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { apiFetch, apiDownload, getErrorMessage } from "@/lib/api/client";
 import type { PublicUser } from "@/lib/auth/session";
 import { ExpenseFormDialog } from "@/features/expenses/components/expense-form-dialog";
@@ -19,12 +13,25 @@ import { VoidExpenseDialog } from "@/features/expenses/components/void-expense-d
 import { ExpenseDetailDrawer } from "@/features/expenses/components/expense-detail-drawer";
 import { ExpensesFiltersSection } from "@/features/expenses/components/expenses-filters-section";
 import { ExpensesSummaryCards } from "@/features/expenses/components/expenses-summary-cards";
-import { ExpensesToolbarSection } from "@/features/expenses/components/expenses-toolbar-section";
 import { ExpensesListSection } from "@/features/expenses/components/expenses-list-section";
 import {
+  EMPTY_SUMMARY,
+  type ExpenseKindFilter,
   type ExpenseRow,
   type ListResponse,
 } from "@/features/expenses/components/expenses-page-helpers";
+import { isCategoryForKind } from "@/features/expenses/lib/categories";
+import { cn } from "@/lib/utils/cn";
+
+const KIND_TABS: { id: ExpenseKindFilter; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "office", label: "Office" },
+  { id: "case", label: "Case" },
+];
+
+function parseKindParam(v: string | null): ExpenseKindFilter {
+  return v === "office" || v === "case" ? v : "all";
+}
 import {
   dayKeyToFromIso,
   dayKeyToToIso,
@@ -42,7 +49,11 @@ export function ExpensesPage({ user }: { user: PublicUser }) {
 
   const [rows, setRows] = useState<ExpenseRow[]>([]);
   const [total, setTotal] = useState(0);
-  const [summary, setSummary] = useState({ totalAmount: 0, entryCount: 0 });
+  const [summary, setSummary] = useState(EMPTY_SUMMARY);
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const kind = parseKindParam(searchParams.get("kind"));
   const [page, setPage] = useState(1);
   const pageSize = 20;
   const [status, setStatus] = useState("active");
@@ -85,13 +96,27 @@ export function ExpensesPage({ user }: { user: PublicUser }) {
 
   const filterParams = useCallback(() => {
     const params = new URLSearchParams();
+    if (kind !== "all") params.set("kind", kind);
     if (status !== "active") params.set("status", status);
     if (category !== "all") params.set("category", category);
     if (debouncedSearch) params.set("q", debouncedSearch);
     if (dateRange.from) params.set("from", dateRange.from);
     if (dateRange.to) params.set("to", dateRange.to);
     return params;
-  }, [status, category, debouncedSearch, dateRange.from, dateRange.to]);
+  }, [kind, status, category, debouncedSearch, dateRange.from, dateRange.to]);
+
+  /** Office / Case switch — kept in the URL (?kind=) so links and refresh keep it. */
+  function changeKind(next: ExpenseKindFilter) {
+    setPage(1);
+    if (next !== "all" && category !== "all" && !isCategoryForKind(next, category)) {
+      setCategory("all");
+    }
+    const params = new URLSearchParams(searchParams.toString());
+    if (next === "all") params.delete("kind");
+    else params.set("kind", next);
+    const qs = params.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  }
 
   const load = useCallback(async () => {
     if (
@@ -101,7 +126,7 @@ export function ExpensesPage({ user }: { user: PublicUser }) {
       setLoading(false);
       setRows([]);
       setTotal(0);
-      setSummary({ totalAmount: 0, entryCount: 0 });
+      setSummary(EMPTY_SUMMARY);
       return;
     }
     setLoading(true);
@@ -124,7 +149,7 @@ export function ExpensesPage({ user }: { user: PublicUser }) {
     const res = data as unknown as ListResponse;
     setRows(res.data ?? []);
     setTotal(res.meta?.total ?? 0);
-    setSummary(res.summary ?? { totalAmount: 0, entryCount: 0 });
+    setSummary({ ...EMPTY_SUMMARY, ...(res.summary ?? {}) });
   }, [page, filterParams, period, customFrom, customTo]);
 
   useEffect(() => {
@@ -155,7 +180,7 @@ export function ExpensesPage({ user }: { user: PublicUser }) {
     params.set("type", "expenses");
     const result = await apiDownload(
       `/api/exports?${params.toString()}`,
-      "office-expenses.xlsx"
+      kind === "case" ? "case-expenses.xlsx" : kind === "office" ? "office-expenses.xlsx" : "expenses.xlsx"
     );
     setExporting(false);
     if (!result.ok) toast.error(result.error ?? "Export failed");
@@ -170,65 +195,97 @@ export function ExpensesPage({ user }: { user: PublicUser }) {
   return (
     <section className="space-y-4">
       <PageHeader
-        title="Office expenses"
-        description="Record office purchases with bill attachments. Totals update by day, week, or month."
+        title="Expenses"
+        description="Office running costs and money spent on cases."
         actions={
           <>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button type="button" variant="outline" className="gap-2">
-                  <MoreHorizontal className="size-4" />
-                  <span className="sm:inline">Tools</span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56">
-                {canExport ? (
-                  <DropdownMenuItem
-                    disabled={exporting}
-                    onSelect={() => {
-                      void exportPack();
-                    }}
-                  >
-                    <Download className="size-4" />
-                    {exporting ? "Exporting…" : "Export Excel"}
-                  </DropdownMenuItem>
-                ) : null}
-                {hasActiveFilters ? (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onSelect={clearAllFilters}>
-                      <X className="size-4" />
-                      Clear all filters
-                    </DropdownMenuItem>
-                  </>
-                ) : null}
-              </DropdownMenuContent>
-            </DropdownMenu>
+            {canExport ? (
+              <Button
+                type="button"
+                variant="outline"
+                className="gap-2"
+                disabled={exporting}
+                onClick={() => void exportPack()}
+              >
+                <Download className="size-4" />
+                <span className="hidden sm:inline">{exporting ? "Exporting…" : "Export"}</span>
+              </Button>
+            ) : null}
             {can("create") ? (
               <Button type="button" className="gap-2" onClick={openCreate}>
                 <Plus className="size-4" />
-                <span className="sm:hidden">Add</span>
-                <span className="hidden sm:inline">Add expense</span>
+                {kind === "case" ? "Add case expense" : kind === "office" ? "Add office expense" : "Add expense"}
               </Button>
             ) : null}
           </>
         }
       />
 
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div
+          role="tablist"
+          aria-label="Expense type"
+          className="inline-flex w-full rounded-lg border border-border/80 bg-muted/40 p-1 sm:w-auto"
+        >
+          {KIND_TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={kind === t.id}
+              onClick={() => changeKind(t.id)}
+              className={cn(
+                "flex-1 rounded-md px-5 py-1.5 text-sm font-medium transition-colors sm:flex-none",
+                kind === t.id
+                  ? "bg-card text-navy shadow-sm"
+                  : "text-muted-foreground hover:text-navy"
+              )}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        {hasActiveFilters ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="gap-1 self-start text-muted-foreground sm:self-auto"
+            onClick={clearAllFilters}
+          >
+            <X className="size-4" />
+            Clear filters
+          </Button>
+        ) : null}
+      </div>
+
+      <ExpensesSummaryCards summary={summary} kind={kind} onKindChange={changeKind} />
+
       <ExpensesFiltersSection
+        kind={kind}
+        search={search}
+        category={category}
         period={period}
         status={status}
         customFrom={customFrom}
         customTo={customTo}
         customRangeReady={customRangeReady}
         customRangeInvalid={customRangeInvalid}
-        onPeriodChange={(p) => {
+        onSearchChange={(v) => {
           setPage(1);
-          setPeriod(p);
+          setSearch(v);
         }}
-        onStatusChange={(s) => {
+        onCategoryChange={(v) => {
           setPage(1);
-          setStatus(s);
+          setCategory(v);
+        }}
+        onPeriodChange={(v) => {
+          setPage(1);
+          setPeriod(v);
+        }}
+        onStatusChange={(v) => {
+          setPage(1);
+          setStatus(v);
         }}
         onCustomFromChange={(v) => {
           setPage(1);
@@ -238,24 +295,6 @@ export function ExpensesPage({ user }: { user: PublicUser }) {
           setPage(1);
           setCustomTo(v);
         }}
-      />
-
-      <ExpensesSummaryCards summary={summary} />
-
-      <ExpensesToolbarSection
-        category={category}
-        search={search}
-        canExport={canExport}
-        exporting={exporting}
-        onCategoryChange={(v) => {
-          setPage(1);
-          setCategory(v);
-        }}
-        onSearchChange={(v) => {
-          setPage(1);
-          setSearch(v);
-        }}
-        onExport={() => void exportPack()}
       />
 
       <ExpensesListSection
@@ -286,6 +325,7 @@ export function ExpensesPage({ user }: { user: PublicUser }) {
         }}
         expense={editing}
         onSaved={load}
+        defaultKind={kind === "case" ? "case" : "office"}
       />
 
       <ExpenseDetailDrawer

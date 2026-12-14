@@ -3,8 +3,13 @@ import { requirePerm } from "@/lib/api/guard";
 import { prisma } from "@/lib/db/prisma";
 import { writeAudit, diffAudit } from "@/lib/audit";
 import { updateExpenseSchema } from "@/lib/validations/expenses.schema";
-import { toExpenseSummary } from "@/features/expenses/server/serialize";
-import { resolveExpenseActorsByIds } from "@/features/expenses/server/actors";
+import { categoryLabel, toExpenseSummary } from "@/features/expenses/server/serialize";
+import {
+  findCaseForExpense,
+  resolveExpenseActorsByIds,
+  resolveExpenseCasesByUnitIds,
+} from "@/features/expenses/server/actors";
+import { isCategoryForKind, normalizeExpenseKind } from "@/features/expenses/lib/categories";
 import { toDocumentSummary } from "@/features/documents/server/serialize";
 import { storage } from "@/lib/storage";
 import { nextUnitId } from "@/lib/ids";
@@ -24,7 +29,7 @@ export const GET = apiHandler(async (request, context) => {
     : null;
   if (!item) return jsonFail("NOT_FOUND", "Expense not found", 404);
 
-  const [actorMap, activity, bill] = await Promise.all([
+  const [actorMap, activity, bill, caseMap] = await Promise.all([
     resolveExpenseActorsByIds([item.createdById, item.voidedById]),
     prisma.auditLog.findMany({
       where: { entity: "OfficeExpense", entityUnitId: item.unitId },
@@ -36,9 +41,11 @@ export const GET = apiHandler(async (request, context) => {
           where: { unitId: item.billDocumentUnitId },
         })
       : Promise.resolve(null),
+    resolveExpenseCasesByUnitIds([item.caseUnitId]),
   ]);
 
   const expense = toExpenseSummary(item, {
+    caseRef: item.caseUnitId ? caseMap.get(item.caseUnitId) ?? null : null,
     createdBy: item.createdById
       ? actorMap.get(item.createdById) ?? null
       : null,
@@ -89,9 +96,12 @@ export const PATCH = apiHandler(async (request, context) => {
       expenseDate: form.get("expenseDate")?.toString() || undefined,
       category: form.get("category")?.toString() || undefined,
       vendor: form.get("vendor")?.toString(),
-      description: form.get("description")?.toString() || undefined,
+      description: form.get("description")?.toString(),
+      otherCategory: form.get("otherCategory")?.toString(),
       amount: form.get("amount")?.toString() || undefined,
       paymentMode: form.get("paymentMode")?.toString() || undefined,
+      kind: form.get("kind")?.toString() || undefined,
+      caseUnitId: form.get("caseUnitId")?.toString() ?? undefined,
     };
     // Drop undefined keys so zod optional works
     for (const key of Object.keys(fields)) {
@@ -111,6 +121,37 @@ export const PATCH = apiHandler(async (request, context) => {
     );
   }
   const input = parsed.data;
+
+  // Office/Case: validate the merged result (new value if sent, else stored).
+  const nextKind = input.kind ?? normalizeExpenseKind(item.kind);
+  const nextCategory = input.category ?? item.category;
+  const nextCaseUnitId =
+    nextKind === "case"
+      ? (input.caseUnitId !== undefined ? input.caseUnitId : item.caseUnitId) || null
+      : null;
+  if (!isCategoryForKind(nextKind, nextCategory)) {
+    return jsonFail(
+      "VALIDATION",
+      nextKind === "case"
+        ? "Pick a case expense category (court fee, batta, stamp paper…)"
+        : "Pick an office expense category",
+      400
+    );
+  }
+  const nextOther =
+    nextCategory === "others"
+      ? ((input.otherCategory !== undefined ? input.otherCategory : item.otherCategory) ?? "").trim() || null
+      : null;
+  if (nextCategory === "others" && (nextOther ?? "").length < 2) {
+    return jsonFail("VALIDATION", "You picked Others — type what this expense is for", 400);
+  }
+  if (nextKind === "case" && !nextCaseUnitId) {
+    return jsonFail("VALIDATION", "Select the case this expense is for", 400);
+  }
+  const linkedCase = nextCaseUnitId ? await findCaseForExpense(nextCaseUnitId) : null;
+  if (nextKind === "case" && !linkedCase) {
+    return jsonFail("VALIDATION", "Case not found", 400);
+  }
 
   if (file) {
     const canUpload =
@@ -147,6 +188,8 @@ export const PATCH = apiHandler(async (request, context) => {
     amount: item.amount,
     paymentMode: item.paymentMode,
     billDocumentUnitId: item.billDocumentUnitId,
+    kind: normalizeExpenseKind(item.kind),
+    caseUnitId: item.caseUnitId ?? null,
   };
 
   let billDocumentId = item.billDocumentId;
@@ -201,8 +244,12 @@ export const PATCH = apiHandler(async (request, context) => {
         ? { vendor: input.vendor.trim() ? input.vendor.trim() : null }
         : {}),
       ...(input.description !== undefined
-        ? { description: input.description }
+        ? {
+            description:
+              input.description.trim() || nextOther || categoryLabel(nextCategory),
+          }
         : {}),
+      otherCategory: nextOther,
       ...(input.amount !== undefined ? { amount: input.amount } : {}),
       ...(input.paymentMode !== undefined
         ? { paymentMode: input.paymentMode }
@@ -210,6 +257,10 @@ export const PATCH = apiHandler(async (request, context) => {
       ...(file
         ? { billDocumentId, billDocumentUnitId }
         : {}),
+      kind: nextKind,
+      caseId: linkedCase?.id ?? null,
+      caseUnitId: linkedCase?.unitId ?? null,
+      clientUnitId: linkedCase?.clientUnitId ?? null,
     },
   });
 
@@ -221,6 +272,8 @@ export const PATCH = apiHandler(async (request, context) => {
     amount: updated.amount,
     paymentMode: updated.paymentMode,
     billDocumentUnitId: updated.billDocumentUnitId,
+    kind: normalizeExpenseKind(updated.kind),
+    caseUnitId: updated.caseUnitId ?? null,
   };
 
   await writeAudit({
@@ -231,5 +284,9 @@ export const PATCH = apiHandler(async (request, context) => {
     meta: { before, after, changes: diffAudit(before, after) },
   });
 
-  return jsonOk({ expense: toExpenseSummary(updated) });
+  return jsonOk({
+    expense: toExpenseSummary(updated, {
+      caseRef: linkedCase ? { unitId: linkedCase.unitId, label: linkedCase.label } : null,
+    }),
+  });
 });

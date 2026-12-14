@@ -17,7 +17,11 @@ import {
   buildExpensesWhere,
   parseExpensesFilters,
 } from "@/features/expenses/server/filters";
-import { resolveExpenseActorsByIds } from "@/features/expenses/server/actors";
+import {
+  resolveExpenseActorsByIds,
+  resolveExpenseCasesByUnitIds,
+} from "@/features/expenses/server/actors";
+import { normalizeExpenseKind } from "@/features/expenses/lib/categories";
 import {
   categoryLabel,
   paymentModeLabel,
@@ -494,13 +498,17 @@ export const GET = apiHandler(async (request) => {
       orderBy: [{ expenseDate: "desc" }, { createdAt: "desc" }],
       take: 5000,
     });
-    const actorMap = await resolveExpenseActorsByIds(
-      rows.flatMap((r) => [r.createdById, r.voidedById])
-    );
+    const [actorMap, caseMap] = await Promise.all([
+      resolveExpenseActorsByIds(rows.flatMap((r) => [r.createdById, r.voidedById])),
+      resolveExpenseCasesByUnitIds(rows.map((r) => r.caseUnitId)),
+    ]);
 
-    const sheet = workbook.addWorksheet("Office expenses");
+    const sheet = workbook.addWorksheet("Expenses");
     sheet.columns = [
       { header: "unitId", key: "unitId", width: 14 },
+      { header: "kind", key: "kind", width: 10 },
+      { header: "caseUnitId", key: "caseUnitId", width: 14 },
+      { header: "caseNumber", key: "caseNumber", width: 18 },
       { header: "expenseDate", key: "expenseDate", width: 14 },
       { header: "category", key: "category", width: 20 },
       { header: "vendor", key: "vendor", width: 22 },
@@ -517,8 +525,11 @@ export const GET = apiHandler(async (request) => {
     for (const r of rows) {
       sheet.addRow({
         unitId: r.unitId,
+        kind: normalizeExpenseKind(r.kind) === "case" ? "Case" : "Office",
+        caseUnitId: r.caseUnitId ?? "",
+        caseNumber: r.caseUnitId ? caseMap.get(r.caseUnitId)?.label ?? "" : "",
         expenseDate: istDateKey(r.expenseDate),
-        category: categoryLabel(r.category),
+        category: categoryLabel(r.category, r.otherCategory),
         vendor: r.vendor ?? "",
         description: r.description,
         amount: r.amount,

@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { FileText, Upload, X } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Briefcase, Building2, FileText, Paperclip, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,11 +18,14 @@ import {
 } from "@/components/ui/dialog";
 import { apiFetch, getErrorMessage } from "@/lib/api/client";
 import { DatePicker } from "@/shared/components/forms/date-picker";
-import { SearchableSelect } from "@/shared/components/forms/searchable-select";
 import {
-  EXPENSE_CATEGORY_OPTIONS,
   EXPENSE_PAYMENT_MODE_OPTIONS,
+  categoriesForKind,
+  categoryOptionsForKind,
+  isCategoryForKind,
+  type ExpenseKind,
 } from "@/features/expenses/lib/categories";
+import { CasePicker } from "@/features/cases/components/case-picker";
 import type { ExpenseSummary } from "@/features/expenses/server/serialize";
 import { istDateKey } from "@/lib/utils/ist";
 import { cn } from "@/lib/utils/cn";
@@ -36,21 +39,82 @@ function formatBytes(n: number) {
   return `${(n / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+/** Small pill button used for category and payment mode choices. */
+function Chip({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={cn(
+        "rounded-full border px-3 py-1.5 text-sm transition-colors",
+        active
+          ? "border-navy bg-navy text-white"
+          : "border-border/80 bg-card text-foreground hover:border-navy/40"
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+function Field({
+  label,
+  hint,
+  htmlFor,
+  children,
+  className,
+}: {
+  label: string;
+  hint?: string;
+  htmlFor?: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={cn("grid min-w-0 gap-2", className)}>
+      <Label htmlFor={htmlFor} className="text-sm font-medium">
+        {label}
+        {hint ? <span className="ml-1 font-normal text-muted-foreground">{hint}</span> : null}
+      </Label>
+      {children}
+    </div>
+  );
+}
+
 export function ExpenseFormDialog({
   open,
   onOpenChange,
   expense,
   onSaved,
+  defaultKind = "office",
+  defaultCase = null,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   expense?: ExpenseSummary | null;
   onSaved: () => void;
+  /** New expense starts as Office or Case (follows the page switch). */
+  defaultKind?: ExpenseKind;
+  /** Pre-filled case (from the case page) — kind is fixed to Case. */
+  defaultCase?: { unitId: string; label: string } | null;
 }) {
   const isEdit = Boolean(expense);
   const fileRef = useRef<HTMLInputElement>(null);
+  const otherRef = useRef<HTMLInputElement>(null);
+  const [kind, setKind] = useState<ExpenseKind>("office");
+  const [caseRef, setCaseRef] = useState<{ unitId: string; label: string } | null>(null);
   const [expenseDate, setExpenseDate] = useState("");
   const [category, setCategory] = useState("stationery");
+  const [otherCategory, setOtherCategory] = useState("");
   const [vendor, setVendor] = useState("");
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
@@ -69,15 +133,25 @@ export function ExpenseFormDialog({
           onOpenChange(false);
           return;
         }
+        setKind(expense.kind);
+        setCaseRef(expense.case);
         setExpenseDate(istDateKey(new Date(expense.expenseDate)));
         setCategory(expense.category);
+        setOtherCategory(expense.otherCategory ?? "");
         setVendor(expense.vendor ?? "");
-        setDescription(expense.description);
+        // Auto-filled notes (same as the category name) are shown empty.
+        setDescription(
+          expense.description === expense.categoryLabel ? "" : expense.description
+        );
         setAmount(String(expense.amount));
         setPaymentMode(expense.paymentMode);
       } else {
+        const startKind: ExpenseKind = defaultCase ? "case" : defaultKind;
+        setKind(startKind);
+        setCaseRef(defaultCase);
         setExpenseDate(istDateKey());
-        setCategory("stationery");
+        setCategory(categoriesForKind(startKind)[0]);
+        setOtherCategory("");
         setVendor("");
         setDescription("");
         setAmount("");
@@ -88,7 +162,21 @@ export function ExpenseFormDialog({
       setError("");
       if (fileRef.current) fileRef.current.value = "";
     })();
+    // defaultCase/defaultKind are read only when the dialog opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, expense, onOpenChange]);
+
+  function changeKind(next: ExpenseKind) {
+    setKind(next);
+    if (!isCategoryForKind(next, category)) setCategory(categoriesForKind(next)[0]);
+    if (next === "office") setCaseRef(null);
+  }
+
+  function changeCategory(next: string) {
+    setCategory(next);
+    setError("");
+    if (next === "others") queueMicrotask(() => otherRef.current?.focus());
+  }
 
   function pickFile(next: File | null) {
     setError("");
@@ -110,253 +198,272 @@ export function ExpenseFormDialog({
 
   async function handleSubmit() {
     setError("");
-    if (!expenseDate) {
-      setError("Expense date is required");
-      return;
-    }
-    if (!category) {
-      setError("Select a category");
-      return;
-    }
     const amt = Number(amount);
-    if (!Number.isFinite(amt) || amt <= 0) {
-      setError("Enter a valid amount");
+    if (!amount || !Number.isFinite(amt) || amt <= 0) {
+      setError("Enter the amount");
       return;
     }
-    if (!paymentMode) {
-      setError("Select a payment mode");
+    if (!expenseDate) {
+      setError("Pick the date");
       return;
     }
-    if (!description.trim()) {
-      setError("Description is required");
+    if (kind === "case" && !caseRef) {
+      setError("Select the case this expense is for");
       return;
     }
-    if (
-      (category === "others" || category === "misc") &&
-      description.trim().length < 3
-    ) {
-      setError("Add a short note describing this expense");
-      return;
-    }
-    if (!isEdit && !file) {
-      setError("Attach the bill / receipt");
+    if (category === "others" && otherCategory.trim().length < 2) {
+      setError("You picked Others — type what this expense is for");
+      otherRef.current?.focus();
       return;
     }
 
     setBusy(true);
     const form = new FormData();
+    form.set("kind", kind);
+    form.set("caseUnitId", kind === "case" ? caseRef?.unitId ?? "" : "");
     form.set("expenseDate", expenseDate);
     form.set("category", category);
-    form.set("vendor", vendor.trim());
-    form.set("description", description.trim());
+    form.set("otherCategory", category === "others" ? otherCategory.trim() : "");
     form.set("amount", String(amt));
     form.set("paymentMode", paymentMode || "cash");
+    form.set("vendor", vendor.trim());
+    form.set("description", description.trim());
     if (file) form.set("file", file);
 
-    if (isEdit && expense) {
-      const { ok, data } = await apiFetch(`/api/expenses/${expense.unitId}`, {
-        method: "PATCH",
-        body: form,
-      });
-      setBusy(false);
-      if (!ok) {
-        setError(
-          getErrorMessage(data as Record<string, unknown>, "Failed to update")
-        );
-        return;
-      }
-      toast.success("Expense updated");
-    } else {
-      const { ok, data } = await apiFetch("/api/expenses", {
-        method: "POST",
-        body: form,
-      });
-      setBusy(false);
-      if (!ok) {
-        setError(
-          getErrorMessage(data as Record<string, unknown>, "Failed to save")
-        );
-        return;
-      }
-      toast.success("Expense recorded");
+    const { ok, data } = await apiFetch(
+      isEdit && expense ? `/api/expenses/${expense.unitId}` : "/api/expenses",
+      { method: isEdit ? "PATCH" : "POST", body: form }
+    );
+    setBusy(false);
+    if (!ok) {
+      setError(
+        getErrorMessage(
+          data as Record<string, unknown>,
+          isEdit ? "Failed to update" : "Failed to save"
+        )
+      );
+      return;
     }
-
+    toast.success(isEdit ? "Expense updated" : "Expense saved");
     onSaved();
     onOpenChange(false);
   }
 
-  const needsDetailNote = category === "others" || category === "misc";
+  const hasBill = Boolean(isEdit && expense?.billDocumentUnitId);
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(v) => !busy && onOpenChange(v)}>
       <DialogContent size="md" overlayClassName="z-[60]">
         <DialogHeader>
-          <DialogTitle>
-            {isEdit ? "Edit office expense" : "Record office expense"}
-          </DialogTitle>
+          <DialogTitle>{isEdit ? "Edit expense" : "Add expense"}</DialogTitle>
           <DialogDescription>
-            {isEdit
-              ? "Update details. Optionally replace the bill attachment."
-              : "Enter the purchase and attach the bill (PDF or image)."}
+            {kind === "case"
+              ? "Money spent on a case. Record only — it does not change what the client owes."
+              : "Office running cost."}
           </DialogDescription>
         </DialogHeader>
-        <DialogBody className="grid min-w-0 gap-4">
+
+        <DialogBody className="grid min-w-0 gap-5">
+          {/* 1. Office or Case */}
+          {!defaultCase ? (
+            <div className="grid grid-cols-2 gap-2">
+              {(
+                [
+                  { id: "office", label: "Office", icon: Building2 },
+                  { id: "case", label: "Case", icon: Briefcase },
+                ] as const
+              ).map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => changeKind(t.id)}
+                  aria-pressed={kind === t.id}
+                  className={cn(
+                    "flex items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium transition-colors",
+                    kind === t.id
+                      ? "border-navy bg-navy/5 text-navy ring-1 ring-navy/30"
+                      : "border-border/80 text-muted-foreground hover:border-navy/40 hover:text-navy"
+                  )}
+                >
+                  <t.icon className="size-4" />
+                  {t.label} expense
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="rounded-lg bg-muted/40 px-3 py-2 text-sm">
+              Case: <span className="font-medium text-navy">{defaultCase.label}</span>
+            </p>
+          )}
+
+          {kind === "case" && !defaultCase ? (
+            <CasePicker value={caseRef} onChange={setCaseRef} label="Case" />
+          ) : null}
+
+          {/* 2. Amount + date */}
           <div className="grid min-w-0 gap-4 sm:grid-cols-2">
-            <div className="grid min-w-0 gap-2">
-              <Label>Expense date</Label>
+            <Field label="Amount" htmlFor="expense-amount">
+              <div className="relative">
+                <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground">
+                  ₹
+                </span>
+                <Input
+                  id="expense-amount"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  inputMode="decimal"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  placeholder="0"
+                  className="h-11 pl-7 text-base font-semibold tabular-nums"
+                />
+              </div>
+            </Field>
+            <Field label="Date">
               <DatePicker value={expenseDate} onChange={setExpenseDate} />
-            </div>
-            <div className="grid min-w-0 gap-2">
-              <Label>Category</Label>
-              <SearchableSelect
-                value={category}
-                onChange={setCategory}
-                options={EXPENSE_CATEGORY_OPTIONS}
-                placeholder="Category"
-                searchPlaceholder="Search category…"
-              />
-            </div>
+            </Field>
           </div>
-          <div className="grid min-w-0 gap-4 sm:grid-cols-2">
-            <div className="grid min-w-0 gap-2">
-              <Label htmlFor="expense-amount">Amount (₹)</Label>
+
+          {/* 3. Category (+ name when Others) */}
+          <Field label="Category">
+            <div className="flex flex-wrap gap-2">
+              {categoryOptionsForKind(kind).map((o) => (
+                <Chip
+                  key={o.value}
+                  active={category === o.value}
+                  onClick={() => changeCategory(o.value)}
+                >
+                  {o.label}
+                </Chip>
+              ))}
+            </div>
+          </Field>
+          {category === "others" ? (
+            <Field label="What is this expense?" htmlFor="expense-other">
               <Input
-                id="expense-amount"
-                type="number"
-                min="0"
-                step="0.01"
-                inputMode="decimal"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                placeholder="0.00"
+                ref={otherRef}
+                id="expense-other"
+                value={otherCategory}
+                onChange={(e) => setOtherCategory(e.target.value)}
+                placeholder="e.g. Courier, Water can, Software subscription"
+                maxLength={80}
+                className="h-11"
               />
+            </Field>
+          ) : null}
+
+          {/* 4. Payment */}
+          <Field label="Paid by">
+            <div className="flex flex-wrap gap-2">
+              {EXPENSE_PAYMENT_MODE_OPTIONS.map((o) => (
+                <Chip
+                  key={o.value}
+                  active={paymentMode === o.value}
+                  onClick={() => setPaymentMode(o.value)}
+                >
+                  {o.label}
+                </Chip>
+              ))}
             </div>
-            <div className="grid min-w-0 gap-2">
-              <Label>Payment mode</Label>
-              <SearchableSelect
-                value={paymentMode}
-                onChange={setPaymentMode}
-                options={EXPENSE_PAYMENT_MODE_OPTIONS}
-                placeholder="Mode"
-                searchPlaceholder="Search mode…"
+          </Field>
+
+          {/* 5. Optional details */}
+          <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+            <Field label="Paid to" hint="(optional)" htmlFor="expense-vendor">
+              <Input
+                id="expense-vendor"
+                value={vendor}
+                onChange={(e) => setVendor(e.target.value)}
+                placeholder="Shop / person"
+                className="h-11"
               />
-            </div>
+            </Field>
+            <Field label="Bill / receipt" hint="(optional)">
+              <input
+                ref={fileRef}
+                type="file"
+                accept={ACCEPT}
+                className="hidden"
+                onChange={(e) => pickFile(e.target.files?.[0] ?? null)}
+              />
+              {file ? (
+                <div className="flex h-11 items-center gap-2 rounded-md border border-border/80 bg-muted/40 px-3">
+                  <FileText className="size-4 shrink-0 text-navy" />
+                  <span className="min-w-0 flex-1 truncate text-sm">{file.name}</span>
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    {formatBytes(file.size)}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Remove file"
+                    className="rounded p-1 text-muted-foreground hover:text-destructive"
+                    onClick={() => {
+                      setFile(null);
+                      if (fileRef.current) fileRef.current.value = "";
+                    }}
+                  >
+                    <X className="size-4" />
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => fileRef.current?.click()}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setDragging(true);
+                  }}
+                  onDragLeave={(e) => {
+                    e.preventDefault();
+                    setDragging(false);
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setDragging(false);
+                    pickFile(e.dataTransfer.files?.[0] ?? null);
+                  }}
+                  className={cn(
+                    "flex h-11 items-center justify-center gap-2 rounded-md border border-dashed px-3 text-sm transition-colors",
+                    dragging
+                      ? "border-navy/50 bg-navy/5 text-navy"
+                      : "border-border/80 text-muted-foreground hover:border-navy/40 hover:text-navy"
+                  )}
+                >
+                  <Paperclip className="size-4" />
+                  {hasBill ? "Replace bill" : "Attach bill"}
+                </button>
+              )}
+            </Field>
           </div>
-          <div className="grid min-w-0 gap-2">
-            <Label htmlFor="expense-vendor">Vendor (optional)</Label>
-            <Input
-              id="expense-vendor"
-              value={vendor}
-              onChange={(e) => setVendor(e.target.value)}
-              placeholder="Shop / supplier name"
-            />
-          </div>
-          <div className="grid min-w-0 gap-2">
-            <Label htmlFor="expense-description">
-              Description
-              {needsDetailNote ? " (required detail)" : ""}
-            </Label>
+
+          <Field label="Note" hint="(optional)" htmlFor="expense-description">
             <Textarea
               id="expense-description"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder={
-                needsDetailNote
-                  ? "Describe what this Others / Miscellaneous expense was for"
-                  : "What was purchased"
-              }
-              rows={3}
+              placeholder="Anything to remember about this expense"
+              rows={2}
             />
-          </div>
+          </Field>
 
-          <div className="grid min-w-0 gap-2">
-            <Label>
-              Bill / receipt
-              {!isEdit ? " (required)" : " (optional replace)"}
-            </Label>
-            <input
-              ref={fileRef}
-              type="file"
-              accept={ACCEPT}
-              className="hidden"
-              onChange={(e) => pickFile(e.target.files?.[0] ?? null)}
-            />
-            {file ? (
-              <div className="flex items-center gap-3 rounded-lg border border-border/80 bg-muted/40 px-3 py-2">
-                <FileText className="size-4 shrink-0 text-navy" />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{file.name}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {formatBytes(file.size)}
-                  </p>
-                </div>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="size-8 p-0"
-                  onClick={() => {
-                    setFile(null);
-                    if (fileRef.current) fileRef.current.value = "";
-                  }}
-                >
-                  <X className="size-4" />
-                </Button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => fileRef.current?.click()}
-                onDragEnter={(e) => {
-                  e.preventDefault();
-                  setDragging(true);
-                }}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setDragging(true);
-                }}
-                onDragLeave={(e) => {
-                  e.preventDefault();
-                  setDragging(false);
-                }}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  setDragging(false);
-                  pickFile(e.dataTransfer.files?.[0] ?? null);
-                }}
-                className={cn(
-                  "flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed px-4 py-6 text-sm text-muted-foreground transition-colors",
-                  dragging
-                    ? "border-navy/50 bg-navy/5"
-                    : "border-border/80 bg-muted/20 hover:border-navy/40 hover:bg-muted/40"
-                )}
-              >
-                <Upload className="size-5 text-navy" />
-                <span>
-                  {isEdit && expense?.billDocumentUnitId
-                    ? "Replace bill — tap or drop (PDF, JPEG, PNG, WEBP · max 10 MB)"
-                    : "Upload bill — tap or drop (PDF, JPEG, PNG, WEBP · max 10 MB)"}
-                </span>
-              </button>
-            )}
-            {isEdit && expense?.billDocumentUnitId && !file ? (
-              <p className="text-xs text-muted-foreground">
-                Current bill: {expense.billDocumentUnitId}
-              </p>
-            ) : null}
-          </div>
-
-          {error ? <p className="text-sm text-destructive">{error}</p> : null}
+          {error ? (
+            <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+              {error}
+            </p>
+          ) : null}
         </DialogBody>
+
         <DialogFooter>
           <Button
             type="button"
             variant="outline"
+            disabled={busy}
             onClick={() => onOpenChange(false)}
           >
             Cancel
           </Button>
-          <Button type="button" onClick={handleSubmit} disabled={busy}>
+          <Button type="button" disabled={busy} onClick={() => void handleSubmit()}>
             {busy ? "Saving…" : isEdit ? "Save changes" : "Save expense"}
           </Button>
         </DialogFooter>
