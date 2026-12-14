@@ -98,6 +98,7 @@ export function HrmsPage({ user }: { user: PublicUser }) {
   const [checkInOpen, setCheckInOpen] = useState(false);
   const [checkInNotes, setCheckInNotes] = useState("");
   const [checkBusy, setCheckBusy] = useState(false);
+  const [checkOutConfirmOpen, setCheckOutConfirmOpen] = useState(false);
   const [reasonOpen, setReasonOpen] = useState(false);
   const [incompleteWork, setIncompleteWork] = useState<OfficeTaskSummary[]>([]);
   const [checkoutRequest, setCheckoutRequest] =
@@ -638,7 +639,7 @@ export function HrmsPage({ user }: { user: PublicUser }) {
                     Boolean(todayRecord?.checkOutAt) ||
                     checkBusy
                   }
-                  onClick={handleCheckOut}
+                  onClick={() => setCheckOutConfirmOpen(true)}
                 >
                   Check out
                 </Button>
@@ -863,9 +864,9 @@ export function HrmsPage({ user }: { user: PublicUser }) {
       <Dialog open={checkInOpen} onOpenChange={setCheckInOpen}>
         <DialogContent size="sm">
           <DialogHeader>
-            <DialogTitle>Check in</DialogTitle>
+            <DialogTitle>Check in now?</DialogTitle>
             <DialogDescription>
-              Your device location is required and saved with this check-in so
+              Time: {formatTime(new Date().toISOString())}. Your device location is required and saved with this check-in so
               managers can see where you punched. Notes are for the team board
               only — they do not close booking slots.
             </DialogDescription>
@@ -906,7 +907,40 @@ export function HrmsPage({ user }: { user: PublicUser }) {
               disabled={checkBusy}
               onClick={submitCheckIn}
             >
-              {checkBusy ? "Checking in…" : "Check in"}
+              {checkBusy ? "Checking in…" : "Yes, check in"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={checkOutConfirmOpen} onOpenChange={setCheckOutConfirmOpen}>
+        <DialogContent size="sm">
+          <DialogHeader>
+            <DialogTitle>Check out now?</DialogTitle>
+            <DialogDescription>
+              {todayRecord?.checkInAt
+                ? `Checked in at ${formatTime(todayRecord.checkInAt)} · checking out at ${formatTime(new Date().toISOString())}. `
+                : ""}
+              You cannot check in again today after checking out.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setCheckOutConfirmOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              disabled={checkBusy}
+              onClick={() => {
+                setCheckOutConfirmOpen(false);
+                void handleCheckOut();
+              }}
+            >
+              Yes, check out
             </Button>
           </DialogFooter>
         </DialogContent>
