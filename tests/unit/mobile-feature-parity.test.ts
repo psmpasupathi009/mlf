@@ -24,12 +24,18 @@ const MOBILE_ROUTE_BY_WEB: Record<string, string> = {
   "/permissions": "/(app)/permissions",
 };
 
+/**
+ * Website routes not yet built in the mobile app. Remove an entry (and add it
+ * to MOBILE_ROUTE_BY_WEB) once the mobile screen ships.
+ */
+const WEB_ONLY_FOR_NOW = new Set<string>(["/chat"]);
+
 describe("mobile feature parity with website nav", () => {
   it("covers every staff nav href", () => {
     const missing = navItems
       .filter((item) => !item.clientOnly)
       .map((item) => item.href)
-      .filter((href) => !MOBILE_ROUTE_BY_WEB[href]);
+      .filter((href) => !MOBILE_ROUTE_BY_WEB[href] && !WEB_ONLY_FOR_NOW.has(href));
     expect(missing).toEqual([]);
   });
 

@@ -17,6 +17,7 @@ export const modules = {
     dak: true,
     tasks: true,
     reports: true,
+    chat: true,
   },
 } as const;
 

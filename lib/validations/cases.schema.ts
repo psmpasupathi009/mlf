@@ -144,3 +144,19 @@ export const importHearingsSchema = z.object({
   dryRun: z.boolean().default(true),
   rows: z.array(importHearingsRowSchema).max(500, "Max 500 rows per import"),
 });
+
+export const CASE_OPTION_KINDS = ["case_type", "case_stage"] as const;
+export type CaseOptionKind = (typeof CASE_OPTION_KINDS)[number];
+
+/** Office-added case type / status (stage) for the case register dropdowns. */
+export const createCaseOptionSchema = z
+  .object({
+    kind: z.enum(CASE_OPTION_KINDS),
+    value: z.string().trim().min(1, "Enter a name").max(80, "Max 80 characters"),
+    label: z.string().trim().max(120).optional().or(z.literal("")),
+    caseType: z.string().trim().max(80).optional().or(z.literal("")),
+  })
+  .refine((v) => v.kind !== "case_stage" || Boolean(v.caseType), {
+    message: "Select case type first",
+    path: ["caseType"],
+  });

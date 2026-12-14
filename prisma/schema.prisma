@@ -292,6 +292,79 @@ model Case {
   @@index([battaDue])
 }
 
+/// Office-added dropdown values for the case register form (on top of the
+/// built-in catalogs in config/company/case-types.ts and case-stages.ts).
+model CaseOption {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  /// case_type | case_stage
+  kind        String
+  value       String
+  label       String
+  /// For kind=case_stage: the case type this status belongs to.
+  caseType    String?
+  createdById String?  @db.ObjectId
+  createdAt   DateTime @default(now())
+
+  @@index([kind, caseType])
+}
+
+/// Staff chat thread — private 1:1 (kind=direct) or group (kind=group).
+/// pairKey is never null (Mongo unique rejects repeated nulls):
+/// direct = sorted user ObjectIds joined by "_", group = "group:<unitId>".
+model ChatThread {
+  id              String    @id @default(auto()) @map("_id") @db.ObjectId
+  unitId          String    @unique
+  /// direct | group
+  kind            String
+  pairKey         String    @unique
+  /// Group name (null for direct threads).
+  name            String?
+  createdById     String?   @db.ObjectId
+  lastMessageAt   DateTime?
+  /// Short preview of the latest message for the conversation list.
+  lastMessageBody String?
+  lastSenderName  String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([lastMessageAt])
+}
+
+/// Membership + read position. Only active members (leftAt null) can read.
+model ChatMember {
+  id           String    @id @default(auto()) @map("_id") @db.ObjectId
+  threadId     String    @db.ObjectId
+  threadUnitId String
+  userId       String    @db.ObjectId
+  userUnitId   String
+  /// admin | member (group-level role; direct threads use member)
+  role         String    @default("member")
+  lastReadAt   DateTime?
+  joinedAt     DateTime  @default(now())
+  leftAt       DateTime?
+
+  @@unique([threadId, userId])
+  @@index([threadUnitId, userId])
+  @@index([userId, leftAt])
+  @@index([threadId])
+}
+
+model ChatMessage {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  unitId       String   @unique
+  threadId     String   @db.ObjectId
+  threadUnitId String
+  /// Null for system lines ("X added Y").
+  senderId     String?  @db.ObjectId
+  senderUnitId String?
+  /// text | system
+  kind         String   @default("text")
+  body         String
+  createdAt    DateTime @default(now())
+
+  @@index([threadId, createdAt])
+}
+
 model Hearing {
   id                       String    @id @default(auto()) @map("_id") @db.ObjectId
   unitId                   String    @unique

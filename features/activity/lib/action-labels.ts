@@ -50,6 +50,13 @@ export const ACTION_LABELS: Record<string, string> = {
   "holiday.update": "Updated office holiday",
   "holiday.delete": "Deleted office holiday",
   "permissions.matrix_update": "Updated permissions matrix",
+  "case_option.create": "Added case type / status option",
+  "chat_group.create": "Created chat group",
+  "chat_group.rename": "Renamed chat group",
+  "chat_group.add_members": "Added chat group members",
+  "chat_group.remove_member": "Removed chat group member",
+  "chat_group.leave": "Left chat group",
+  "chat_group.role": "Changed chat group admin",
 };
 
 export function actionLabel(action: string): string {
@@ -111,6 +118,8 @@ export const ENTITY_LABELS: Record<string, string> = {
   LeaveRequest: "Leave",
   OfficeHoliday: "Holiday",
   Hearing: "Hearing",
+  CaseOption: "Case option",
+  ChatThread: "Chat group",
 };
 
 export function entityLabel(entity: string): string {

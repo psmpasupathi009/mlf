@@ -21,6 +21,8 @@ export const idConfig = {
     notification: "NTF",
     holiday: "HOL",
     courtDuty: "CDU",
+    chatThread: "CHT",
+    chatMessage: "MSG",
   },
 } as const;
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -44,10 +45,40 @@ import { DatePicker } from "@/shared/components/forms/date-picker";
 import { AdvocatePicker } from "@/features/employees/components/advocate-picker";
 import { displayMobile } from "@/lib/auth/mobile";
 import { cn } from "@/lib/utils/cn";
+import { AddCaseOptionDialog } from "@/features/cases/components/add-case-option-dialog";
+import {
+  CUSTOM_CASE_TYPE_GROUP,
+  type CaseOptionDto,
+} from "@/features/cases/lib/case-options";
 
 const CASE_TYPE_OPTIONS = CASE_TYPE_GROUPS.flatMap((g) =>
   g.types.map((t) => ({ value: t.value, label: t.label, group: g.group }))
 );
+
+function AddOptionButton({
+  label,
+  onClick,
+  disabled,
+}: {
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="icon"
+      className="size-11 shrink-0 sm:size-11"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      title={label}
+    >
+      <Plus className="h-4 w-4" />
+    </Button>
+  );
+}
 
 type Props = {
   open: boolean;
@@ -124,11 +155,63 @@ export function CaseFormDialog({
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-
-  const stageOptions = useMemo(
-    () => getStageOptionsForCaseType(caseType || null),
-    [caseType]
+  const [customOptions, setCustomOptions] = useState<CaseOptionDto[]>([]);
+  const [addKind, setAddKind] = useState<"case_type" | "case_stage" | null>(
+    null
   );
+
+  // Office-added case types / statuses (shared across users).
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    void apiFetch<{ options: CaseOptionDto[] }>("/api/cases/options").then(
+      ({ ok, data }) => {
+        if (!cancelled && ok && Array.isArray(data?.options)) {
+          setCustomOptions(data.options);
+        }
+      }
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
+
+  const caseTypeOptions = useMemo(() => {
+    const list = [
+      ...CASE_TYPE_OPTIONS,
+      ...customOptions
+        .filter((o) => o.kind === "case_type")
+        .map((o) => ({
+          value: o.value,
+          label: o.label,
+          group: CUSTOM_CASE_TYPE_GROUP,
+        })),
+    ];
+    // Keep a saved / imported value visible even if it is not in any list.
+    if (caseType && !list.some((o) => o.value === caseType)) {
+      list.push({ value: caseType, label: caseType, group: CUSTOM_CASE_TYPE_GROUP });
+    }
+    return list;
+  }, [customOptions, caseType]);
+
+  const stageOptions = useMemo(() => {
+    const list = [
+      ...getStageOptionsForCaseType(caseType || null),
+      ...customOptions
+        .filter((o) => o.kind === "case_stage" && o.caseType === caseType)
+        .map((o) => ({ value: o.value, label: o.label })),
+    ];
+    if (stage && !list.some((o) => o.value === stage)) {
+      list.push({ value: stage, label: stage });
+    }
+    return list;
+  }, [customOptions, caseType, stage]);
+
+  function handleOptionAdded(option: CaseOptionDto) {
+    setCustomOptions((prev) => [...prev, option]);
+    if (option.kind === "case_type") handleCaseTypeChange(option.value);
+    else setStage(option.value);
+  }
 
   function handleCaseTypeChange(nextType: string) {
     setCaseType(nextType);
@@ -360,33 +443,52 @@ export function CaseFormDialog({
               description="Type is required — status list follows the case type"
             >
               <div className="grid gap-3 sm:grid-cols-2">
-                <div className="grid gap-2">
+                <div className="grid min-w-0 gap-2">
                   <Label>
                     Case type <span className="text-destructive">*</span>
                   </Label>
-                  <SearchableSelect
-                    value={caseType}
-                    onChange={handleCaseTypeChange}
-                    options={CASE_TYPE_OPTIONS}
-                    grouped
-                    placeholder="Select type"
-                    searchPlaceholder="Search case type…"
-                  />
+                  <div className="flex min-w-0 gap-2">
+                    <div className="min-w-0 flex-1">
+                      <SearchableSelect
+                        value={caseType}
+                        onChange={handleCaseTypeChange}
+                        options={caseTypeOptions}
+                        grouped
+                        placeholder="Select type"
+                        searchPlaceholder="Search case type…"
+                      />
+                    </div>
+                    <AddOptionButton
+                      label="Add new case type"
+                      onClick={() => setAddKind("case_type")}
+                    />
+                  </div>
                 </div>
-                <div className="grid gap-2">
+                <div className="grid min-w-0 gap-2">
                   <Label>Status</Label>
-                  <SelectOrOther
-                    value={stage}
-                    onChange={setStage}
-                    options={stageOptions}
-                    placeholder={
-                      caseType
-                        ? "Select status"
-                        : "Select case type first"
-                    }
-                    otherPlaceholder="Type status"
-                    disabled={!caseType}
-                  />
+                  <div className="flex min-w-0 gap-2">
+                    <div className="min-w-0 flex-1">
+                      <SearchableSelect
+                        value={stage}
+                        onChange={setStage}
+                        options={stageOptions}
+                        placeholder={
+                          caseType ? "Select status" : "Select case type first"
+                        }
+                        searchPlaceholder="Search status…"
+                        disabled={!caseType}
+                      />
+                    </div>
+                    <AddOptionButton
+                      label={
+                        caseType
+                          ? "Add new status"
+                          : "Select case type first to add a status"
+                      }
+                      onClick={() => setAddKind("case_stage")}
+                      disabled={!caseType}
+                    />
+                  </div>
                 </div>
               </div>
             </Section>
@@ -621,6 +723,15 @@ export function CaseFormDialog({
           </div>
         </DialogFooter>
       </DialogContent>
+      <AddCaseOptionDialog
+        open={addKind !== null}
+        onOpenChange={(o) => {
+          if (!o) setAddKind(null);
+        }}
+        kind={addKind ?? "case_type"}
+        caseType={caseType}
+        onAdded={handleOptionAdded}
+      />
     </Dialog>
   );
 }

@@ -20,7 +20,9 @@ import {
   CalendarDays,
   ClipboardList,
   Clock3,
+  MessageCircle,
 } from "lucide-react";
+import { useChatUnread } from "@/features/chat/hooks/use-chat-unread";
 import {
   NAV_GROUP_LABELS,
   NAV_GROUP_ORDER,
@@ -65,6 +67,7 @@ const ICONS: Partial<
   diary: BookOpen,
   availability: Clock3,
   checklist: ClipboardCheck,
+  chat: MessageCircle,
 };
 
 function iconForHref(href: string, module: AppModule) {
@@ -116,8 +119,11 @@ export function SiteSidebar({ user }: { user: PublicUser }) {
       );
     }
     if (!isModuleEnabled(item.module)) return false;
+    if (item.everyone) return true;
     return perms.has(`${item.permission.module}.${item.permission.action}`);
   });
+
+  const chatUnread = useChatUnread(items.some((i) => i.href === "/chat"));
 
   const grouped = NAV_GROUP_ORDER.map((groupId) => ({
     groupId,
@@ -158,6 +164,14 @@ export function SiteSidebar({ user }: { user: PublicUser }) {
                           <Link href={item.href} onClick={closeMobile}>
                             <Icon />
                             <span>{item.label}</span>
+                            {item.href === "/chat" && chatUnread > 0 ? (
+                              <span
+                                className="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-emerald-600 px-1.5 text-[11px] font-semibold leading-5 text-white group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:top-0.5 group-data-[collapsible=icon]:right-0.5 group-data-[collapsible=icon]:min-w-4 group-data-[collapsible=icon]:px-1 group-data-[collapsible=icon]:text-[9px] group-data-[collapsible=icon]:leading-4"
+                                aria-label={`${chatUnread} unread messages`}
+                              >
+                                {chatUnread > 99 ? "99+" : chatUnread}
+                              </span>
+                            ) : null}
                           </Link>
                         </SidebarMenuButton>
                       </SidebarMenuItem>

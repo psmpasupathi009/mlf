@@ -23,6 +23,8 @@ export type NavItem = {
   clientOnly?: boolean;
   /** Hide from client portal users even when they hold the permission. */
   staffOnly?: boolean;
+  /** Every user who passes the other filters sees it — no permission needed. */
+  everyone?: boolean;
 };
 
 export const NAV_GROUP_LABELS: Record<NavGroupId, string> = {
@@ -49,6 +51,15 @@ export const navItems: NavItem[] = [
     module: "dashboard",
     group: "workspace",
     permission: { module: "dashboard", action: "view" },
+  },
+  {
+    href: "/chat",
+    label: "Chat",
+    module: "chat",
+    group: "workspace",
+    permission: { module: "chat", action: "view" },
+    staffOnly: true,
+    everyone: true,
   },
   {
     href: "/clients",
