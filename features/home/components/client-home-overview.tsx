@@ -262,10 +262,10 @@ export function ClientHomeOverview({ user }: { user: PublicUser }) {
             <ul className="divide-y divide-border/60">
               {cases.map((c) => (
                 <li key={c.unitId} className="flex items-center justify-between gap-3 py-2">
-                  <div>
+                  <div className="min-w-0">
                     <Link
                       href={`/cases/${c.unitId}`}
-                      className="text-sm font-medium text-navy hover:underline"
+                      className="block truncate text-sm font-medium text-navy hover:underline"
                     >
                       {c.caseNumber || c.unitId}
                     </Link>

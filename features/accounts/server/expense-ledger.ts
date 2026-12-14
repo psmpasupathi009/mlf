@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import {
   ACTUALS_PURPOSES,
@@ -61,7 +62,11 @@ const ACTUALS = [...ACTUALS_PURPOSES] as PaymentPurpose[];
 /** Credits: paid (voiding sets status "void"), actuals purpose. */
 const creditWhere = { status: "paid" as const, type: { in: ACTUALS } };
 /** Debits counted in the account: case expenses, not voided. */
-const debitWhere = { kind: "case", voidedAt: null };
+const debitWhere: Prisma.OfficeExpenseWhereInput = {
+  kind: "case",
+  // Missing voidedAt (never voided) must count — `null` alone misses it on MongoDB.
+  OR: [{ voidedAt: null }, { voidedAt: { isSet: false } }],
+};
 
 function round2(n: number) {
   return Math.round(n * 100) / 100;

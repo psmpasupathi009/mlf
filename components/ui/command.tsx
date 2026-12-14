@@ -32,7 +32,7 @@ const CommandInput = React.forwardRef<
         ref={ref}
         data-slot="command-input"
         className={cn(
-          "flex h-10 w-full rounded-md bg-transparent py-3 text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50",
+          "flex h-10 w-full rounded-md bg-transparent py-3 text-base outline-none md:text-sm placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50",
           className
         )}
         {...props}
@@ -49,7 +49,7 @@ const CommandList = React.forwardRef<
     <CommandPrimitive.List
       ref={ref}
       data-slot="command-list"
-      className={cn("max-h-72 overflow-y-auto overflow-x-hidden p-1", className)}
+      className={cn("max-h-[min(18rem,45dvh)] overflow-y-auto overflow-x-hidden p-1", className)}
       {...props}
     />
   );
@@ -105,7 +105,7 @@ function CommandItem({
     <CommandPrimitive.Item
       data-slot="command-item"
       className={cn(
-        "relative flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none data-[disabled=true]:pointer-events-none data-[selected=true]:bg-muted data-[disabled=true]:opacity-50",
+        "relative flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-2.5 text-sm outline-none sm:py-1.5 data-[disabled=true]:pointer-events-none data-[selected=true]:bg-muted data-[disabled=true]:opacity-50",
         className
       )}
       {...props}

@@ -231,7 +231,7 @@ export function ExpenseDetailDrawer({
                       key={`${a.createdAt}-${i}`}
                       className="flex justify-between gap-2 border-b border-border/60 pb-2 last:border-0"
                     >
-                      <span>
+                      <span className="min-w-0 break-words">
                         {ACTION_LABEL[a.action] ?? a.action}
                         {a.actorUnitId ? (
                           <span className="text-muted-foreground">

@@ -41,13 +41,15 @@ export function DatePicker({
           onClick={() => setExpanded((v) => !v)}
           className="flex h-11 w-full items-center justify-between rounded-xl border border-input bg-card px-3 text-left text-sm shadow-sm transition-colors hover:bg-muted/40"
         >
-          <span className="flex items-center gap-2 text-navy">
+          <span className="flex min-w-0 items-center gap-2 text-navy">
             <CalendarDays className="size-4 shrink-0 text-muted-foreground" />
-            {selected ? formatDisplayDate(selected) : "Select date"}
+            <span className="truncate">
+              {selected ? formatDisplayDate(selected) : "Select date"}
+            </span>
           </span>
           <ChevronDown
             className={cn(
-              "size-4 text-muted-foreground transition-transform",
+              "size-4 shrink-0 text-muted-foreground transition-transform",
               expanded && "rotate-180"
             )}
           />

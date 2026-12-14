@@ -44,8 +44,8 @@ export function ExpensesFiltersSection(p: ExpensesFiltersSectionProps) {
   return (
     <Card>
       <CardContent className="grid gap-3 p-3 sm:p-4">
-        <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto]">
-          <div className="relative">
+        <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-[minmax(0,1fr)_auto_auto_auto]">
+          <div className="relative sm:col-span-3 lg:col-span-1">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={p.search}
@@ -58,7 +58,7 @@ export function ExpensesFiltersSection(p: ExpensesFiltersSectionProps) {
             value={p.period}
             onValueChange={(v) => p.onPeriodChange(v as ExpensePeriodPreset)}
           >
-            <SelectTrigger className="h-10 w-full sm:w-40" aria-label="Period">
+            <SelectTrigger className="h-10 w-full lg:w-40" aria-label="Period">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -70,7 +70,7 @@ export function ExpensesFiltersSection(p: ExpensesFiltersSectionProps) {
             </SelectContent>
           </Select>
           <Select value={p.category} onValueChange={p.onCategoryChange}>
-            <SelectTrigger className="h-10 w-full sm:w-48" aria-label="Category">
+            <SelectTrigger className="h-10 w-full lg:w-48" aria-label="Category">
               <SelectValue placeholder="Category" />
             </SelectTrigger>
             <SelectContent>
@@ -83,7 +83,7 @@ export function ExpensesFiltersSection(p: ExpensesFiltersSectionProps) {
             </SelectContent>
           </Select>
           <Select value={p.status} onValueChange={p.onStatusChange}>
-            <SelectTrigger className="h-10 w-full sm:w-32" aria-label="Status">
+            <SelectTrigger className="h-10 w-full lg:w-32" aria-label="Status">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

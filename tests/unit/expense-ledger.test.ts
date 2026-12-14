@@ -5,9 +5,13 @@ const calls: { model: string; args: any }[] = [];
 const payments: any[] = [];
 const expenses: any[] = [];
 
+/** Mimics Prisma-on-MongoDB: a missing field matches `isSet: false`, never `null`. */
 function matches(row: any, where: any): boolean {
   return Object.entries(where).every(([k, v]: [string, any]) => {
+    if (k === "OR") return (v as any[]).some((w) => matches(row, w));
     if (v && typeof v === "object" && "in" in v) return v.in.includes(row[k]);
+    if (v && typeof v === "object" && "isSet" in v) return (k in row) === v.isSet;
+    if (v === null) return k in row && row[k] === null;
     return row[k] === v;
   });
 }
@@ -112,12 +116,25 @@ describe("case expense account", () => {
     expect(r).toMatchObject({ received: 6200, spent: 3200, balance: 3000 });
   });
 
+  it("counts new case expenses saved without a voidedAt field", async () => {
+    payments.length = 0;
+    expenses.length = 0;
+    payments.push(pay("PAY-1", "expense_advance", 1000, "2026-12-01"));
+    const fresh = exp("EXP-9", "court_fee", 400, "2026-12-02");
+    delete fresh.voidedAt;
+    expenses.push(fresh, exp("EXP-10", "notary", 50, "2026-12-03", { voidedAt: d("2026-12-04") }));
+
+    const l = await expenseLedgerForCase("CSE-1");
+    expect(l).toMatchObject({ received: 1000, spent: 400, balance: 600 });
+  });
+
   it("queries only case expenses and only paid expense-money purposes", async () => {
     calls.length = 0;
     await expenseLedgerForCase("CSE-1");
     const debit = calls.find((c) => c.model === "officeExpense")!.args.where;
     const credit = calls.find((c) => c.model === "cashPayment")!.args.where;
-    expect(debit).toMatchObject({ caseUnitId: "CSE-1", kind: "case", voidedAt: null });
+    expect(debit).toMatchObject({ caseUnitId: "CSE-1", kind: "case" });
+    expect(debit.OR).toEqual([{ voidedAt: null }, { voidedAt: { isSet: false } }]);
     expect(credit.status).toBe("paid");
     expect(credit.type.in).toContain("expense_advance");
     expect(credit.type.in).not.toContain("advance");

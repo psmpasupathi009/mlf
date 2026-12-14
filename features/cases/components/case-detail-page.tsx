@@ -482,13 +482,13 @@ export function CaseDetailPage({
 
       {can("accounts", "view") ? (
         <Card>
-          <CardContent className="flex flex-col gap-4 p-5">
+          <CardContent className="flex flex-col gap-4 p-4 sm:p-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-start gap-3">
-                <span className="rounded-lg bg-muted p-2.5 text-navy">
+              <div className="flex min-w-0 items-start gap-3">
+                <span className="shrink-0 rounded-lg bg-muted p-2.5 text-navy">
                   <Wallet className="size-4" />
                 </span>
-                <div>
+                <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="font-medium text-navy">Cash register</p>
                     {fee

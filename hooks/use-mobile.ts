@@ -2,7 +2,8 @@
 
 import { useSyncExternalStore } from "react";
 
-const MOBILE_BREAKPOINT = 768;
+/** Below lg the sidebar is an off-canvas sheet so tablets get full-width content. */
+const MOBILE_BREAKPOINT = 1024;
 
 function subscribe(onStoreChange: () => void) {
   const mql = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`);

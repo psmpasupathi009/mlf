@@ -442,7 +442,7 @@ export function CaseFormDialog({
               title="3. Case type & status"
               description="Type is required — status list follows the case type"
             >
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-1 xl:grid-cols-2">
                 <div className="grid min-w-0 gap-2">
                   <Label>
                     Case type <span className="text-destructive">*</span>
@@ -550,7 +550,7 @@ export function CaseFormDialog({
               title="5. Parties & advocate"
               description="Our side, opposite party, acts, advocate"
             >
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-1 xl:grid-cols-2">
                 <div className="grid gap-2">
                   <Label>Our client appears as</Label>
                   <Select
@@ -579,7 +579,7 @@ export function CaseFormDialog({
                     placeholder="Respondent / accused"
                   />
                 </div>
-                <div className="grid gap-2 sm:col-span-2">
+                <div className="grid gap-2 sm:col-span-2 md:col-span-1 xl:col-span-2">
                   <Label>Under acts / sections</Label>
                   <SelectOrOther
                     value={underActs}
@@ -609,7 +609,7 @@ export function CaseFormDialog({
                     placeholder="Optional"
                   />
                 </div>
-                <div className="grid gap-2 sm:col-span-2">
+                <div className="grid gap-2 sm:col-span-2 md:col-span-1 xl:col-span-2">
                   <Label>
                     Primary advocate{" "}
                     <span className="text-destructive">*</span>

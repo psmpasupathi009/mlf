@@ -46,11 +46,11 @@ export function ClientExpenseAccountCard({ clientUnitId }: { clientUnitId: strin
     <Card className="overflow-hidden">
       <CardContent className="space-y-3 p-4 sm:p-5">
         <div className="flex items-start justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <span className="rounded-lg bg-muted p-2.5 text-navy">
+          <div className="flex min-w-0 items-start gap-3">
+            <span className="shrink-0 rounded-lg bg-muted p-2.5 text-navy">
               <Receipt className="size-4" />
             </span>
-            <div>
+            <div className="min-w-0">
               <p className="font-medium text-navy">Case expense account</p>
               <p className="text-sm text-muted-foreground">
                 Money given for case expenses vs money spent, per case.

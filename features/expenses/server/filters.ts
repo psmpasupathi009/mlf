@@ -49,6 +49,14 @@ function parseKind(raw: string | null): "office" | "case" | "all" {
   return v === "office" || v === "case" ? v : "all";
 }
 
+/**
+ * Not voided. New rows never write `voidedAt`, and on MongoDB a missing field
+ * does not match `null` — so check both.
+ */
+export const NOT_VOIDED_WHERE: Prisma.OfficeExpenseWhereInput = {
+  OR: [{ voidedAt: null }, { voidedAt: { isSet: false } }],
+};
+
 /** Old rows have no `kind` field — they are office expenses. */
 export const OFFICE_KIND_WHERE: Prisma.OfficeExpenseWhereInput = {
   OR: [{ kind: "office" }, { kind: { isSet: false } }, { kind: null }],
@@ -70,7 +78,7 @@ export function buildExpensesWhere(
   if (filters.status === "void") {
     and.push({ voidedAt: { not: null } });
   } else if (filters.status !== "all") {
-    and.push({ voidedAt: null });
+    and.push(NOT_VOIDED_WHERE);
   }
 
   if (filters.category && isExpenseCategory(filters.category)) {

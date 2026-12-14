@@ -174,7 +174,7 @@ export function CheckoutApprovalsSection({
                     </p>
                   ) : null}
                   {r.status === "pending" ? (
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <Button
                         type="button"
                         size="sm"
@@ -196,7 +196,7 @@ export function CheckoutApprovalsSection({
                         Reject
                       </Button>
                       {own ? (
-                        <span className="self-center text-xs text-muted-foreground">
+                        <span className="basis-full text-xs text-muted-foreground sm:basis-auto">
                           Another approver must decide your request
                         </span>
                       ) : null}

@@ -116,24 +116,24 @@ export function CaseExpenseAccountCard({
         </div>
 
         {/* Received · Spent · Balance */}
-        <div className="grid grid-cols-3 gap-2 sm:gap-3">
-          <div className="rounded-xl border border-border/80 p-3">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3">
+          <div className="flex min-w-0 items-baseline justify-between gap-3 rounded-xl border border-border/80 p-3 sm:block">
             <p className="text-xs uppercase tracking-wide text-muted-foreground">Received (+)</p>
             <p className="mt-1 text-base font-semibold tabular-nums text-emerald-700 dark:text-emerald-400 sm:text-lg">
               {ledger ? rupee(ledger.received) : "…"}
             </p>
           </div>
-          <div className="rounded-xl border border-border/80 p-3">
+          <div className="flex min-w-0 items-baseline justify-between gap-3 rounded-xl border border-border/80 p-3 sm:block">
             <p className="text-xs uppercase tracking-wide text-muted-foreground">Spent (−)</p>
             <p className="mt-1 text-base font-semibold tabular-nums text-destructive sm:text-lg">
               {ledger ? rupee(ledger.spent) : "…"}
             </p>
           </div>
-          <div className="rounded-xl border border-navy/30 p-3 ring-1 ring-navy/10">
+          <div className="flex min-w-0 items-baseline justify-between gap-3 rounded-xl border border-navy/30 p-3 ring-1 ring-navy/10 sm:block">
             <p className="text-xs uppercase tracking-wide text-muted-foreground">Balance</p>
             <p
               className={cn(
-                "mt-1 text-base font-semibold tabular-nums sm:text-lg",
+                "mt-1 break-words text-base font-semibold tabular-nums sm:text-lg",
                 ledger ? balanceTone(ledger.balance) : ""
               )}
             >

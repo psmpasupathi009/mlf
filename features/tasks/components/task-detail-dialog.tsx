@@ -161,7 +161,7 @@ export function TaskDetailDialog({
               <TaskPriorityBadge priority={task.priority} />
             </div>
 
-            <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+            <dl className="grid grid-cols-1 gap-x-4 gap-y-2 text-sm min-[400px]:grid-cols-2 [&_dd]:break-words">
               <div>
                 <dt className="text-xs text-muted-foreground">Assigned to</dt>
                 <dd className="text-navy">{task.assigneeName || task.assigneeUnitId || "—"}</dd>

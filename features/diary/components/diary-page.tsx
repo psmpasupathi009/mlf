@@ -680,10 +680,10 @@ export function DiaryPage({ user }: { user: PublicUser }) {
               {groups.map(([court, groupItems]) => (
                 <section key={court} className="space-y-3">
                   <div className="flex items-baseline justify-between gap-2 border-b border-border/70 pb-2">
-                    <h3 className="text-sm font-semibold tracking-wide text-navy uppercase">
+                    <h3 className="min-w-0 text-sm font-semibold tracking-wide text-navy uppercase">
                       {court}
                     </h3>
-                    <span className="text-xs text-muted-foreground">
+                    <span className="shrink-0 text-xs text-muted-foreground">
                       {groupItems.length} matter
                       {groupItems.length === 1 ? "" : "s"}
                     </span>

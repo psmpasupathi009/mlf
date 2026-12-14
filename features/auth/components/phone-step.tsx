@@ -49,7 +49,7 @@ export function PhoneStep({
             onChange={(event) =>
               onChange(event.target.value.replace(/\D/g, "").slice(0, 10))
             }
-            className="h-full border-0 bg-transparent text-[0.9375rem] text-foreground shadow-none placeholder:text-muted-foreground/60 focus-visible:ring-0"
+            className="h-full border-0 bg-transparent text-base text-foreground md:text-[0.9375rem] shadow-none placeholder:text-muted-foreground/60 focus-visible:ring-0"
           />
         </div>
         {error ? (
