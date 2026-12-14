@@ -94,7 +94,7 @@ export const GET = apiHandler(async (request) => {
   const tasksPromise = canTasks
     ? prisma.officeTask.findMany({
         where: {
-          status: "open",
+          status: { in: ["pending", "in_progress", "on_hold", "open"] },
           ...(isOfficeAdmin ? {} : { assigneeUnitId: user.unitId }),
           OR: [
             { workDate: { gte: start, lte: end } },

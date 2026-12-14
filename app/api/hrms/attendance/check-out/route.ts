@@ -1,11 +1,17 @@
 import { apiHandler, jsonFail, jsonOk } from "@/lib/api/response";
 import { requirePerm } from "@/lib/api/guard";
 import { prisma } from "@/lib/db/prisma";
-import { istDateKey } from "@/lib/utils/ist";
 import { checkInOutSchema } from "@/lib/validations/hrms.schema";
 import { toAttendanceSummary } from "@/features/hrms/server/serialize";
-import { countPendingEveningTasks } from "@/features/tasks/server/pending-response";
+import { evaluateCheckoutGate } from "@/features/tasks/server/checkout-gate";
 
+/**
+ * Check-out gate:
+ * 1. No incomplete work → check out.
+ * 2. Approved (unused) checkout request today → check out, mark it consumed.
+ * 3. Otherwise 400 CHECKOUT_REASON_REQUIRED / CHECKOUT_APPROVAL_PENDING so the
+ *    UI opens the reason dialog or shows "awaiting approval".
+ */
 export const POST = apiHandler(async (request) => {
   const { user, response } = await requirePerm(request, "hrms", "own_attendance");
   if (!user) return response;
@@ -21,15 +27,8 @@ export const POST = apiHandler(async (request) => {
     );
   }
 
-  const today = istDateKey();
-  const pendingCount = await countPendingEveningTasks(user.unitId, today);
-  if (pendingCount > 0) {
-    return jsonFail(
-      "VALIDATION",
-      `Answer ${pendingCount} open task${pendingCount === 1 ? "" : "s"} for today before checking out`,
-      400
-    );
-  }
+  const gate = await evaluateCheckoutGate(user);
+  const today = gate.date;
 
   const { latitude, longitude, accuracy, notes } = parsed.data;
   const existing = await prisma.attendance.findUnique({
@@ -43,6 +42,19 @@ export const POST = apiHandler(async (request) => {
     return jsonFail("CONFLICT", "Already checked out today", 409);
   }
 
+  if (!gate.decision.allowed) {
+    const n = gate.incompleteCount;
+    const what = `${n} incomplete work item${n === 1 ? "" : "s"}`;
+    return jsonFail(
+      gate.decision.code,
+      gate.decision.code === "CHECKOUT_APPROVAL_PENDING"
+        ? `You have ${what}. Your checkout request is waiting for admin approval.`
+        : `You have ${what}. Submit a reason for admin approval before checking out.`,
+      400,
+      { incompleteCount: n, checkoutRequestUnitId: gate.request?.unitId ?? null }
+    );
+  }
+
   const record = await prisma.attendance.update({
     where: { id: existing.id },
     data: {
@@ -53,6 +65,13 @@ export const POST = apiHandler(async (request) => {
       checkOutAccuracy: accuracy ?? null,
     },
   });
+
+  if (gate.decision.via === "approved_request" && gate.request) {
+    await prisma.checkoutRequest.update({
+      where: { id: gate.request.id },
+      data: { consumedAt: new Date() },
+    });
+  }
 
   return jsonOk({ attendance: toAttendanceSummary(record) });
 });

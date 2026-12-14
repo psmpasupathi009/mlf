@@ -35,6 +35,9 @@ export const ACTION_LABELS: Record<string, string> = {
   "task.create": "Created task",
   "task.update": "Updated task",
   "task.import": "Imported tasks",
+  "checkout_request.create": "Asked to check out early",
+  "checkout_request.approved": "Approved early check-out",
+  "checkout_request.rejected": "Rejected early check-out",
   "dak.create": "Created dak entry",
   "dak.update": "Updated dak entry",
   "dak.delete": "Deleted dak entry",
@@ -103,6 +106,7 @@ export const ENTITY_LABELS: Record<string, string> = {
   FeeWaiver: "Fee waiver",
   Appointment: "Appointment",
   OfficeTask: "Task",
+  CheckoutRequest: "Checkout request",
   DakEntry: "Dak",
   LeaveRequest: "Leave",
   OfficeHoliday: "Holiday",
@@ -123,6 +127,7 @@ export const ENTITY_ICON_CLASS: Record<string, string> = {
   FeeWaiver: "bg-teal-500/12 text-teal-700 dark:text-teal-300",
   Appointment: "bg-amber-500/12 text-amber-700 dark:text-amber-300",
   OfficeTask: "bg-sky-500/12 text-sky-700 dark:text-sky-300",
+  CheckoutRequest: "bg-amber-500/12 text-amber-700 dark:text-amber-300",
   DakEntry: "bg-orange-500/12 text-orange-700 dark:text-orange-300",
   LeaveRequest: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300",
   OfficeHoliday: "bg-rose-500/12 text-rose-700 dark:text-rose-300",
@@ -158,7 +163,9 @@ export function entityHref(
     case "OfficeHoliday":
       return `/hrms`;
     case "OfficeTask":
-      return `/tasks`;
+      return entityUnitId ? `/tasks?q=${encodeURIComponent(entityUnitId)}&tab=all` : `/tasks`;
+    case "CheckoutRequest":
+      return `/hrms?section=checkout`;
     case "DakEntry":
       return `/dak`;
     case "Appointment":
@@ -202,6 +209,7 @@ export const ENTITY_OPTIONS = [
   "FeeWaiver",
   "Appointment",
   "OfficeTask",
+  "CheckoutRequest",
   "DakEntry",
   "LeaveRequest",
   "OfficeHoliday",

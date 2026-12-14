@@ -178,6 +178,8 @@ async function wipeOperationalCollections() {
     prisma.appointment.deleteMany({}),
     prisma.dakEntry.deleteMany({}),
     prisma.officeTask.deleteMany({}),
+    prisma.officeTaskProgress.deleteMany({}),
+    prisma.checkoutRequest.deleteMany({}),
     prisma.attendance.deleteMany({}),
     prisma.leaveRequest.deleteMany({}),
     prisma.advocateWeeklyHours.deleteMany({}),

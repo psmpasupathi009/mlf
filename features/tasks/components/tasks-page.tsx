@@ -1,25 +1,33 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import {
-  Check,
-  Download,
-  MoreHorizontal,
-  Pencil,
-  Plus,
-  X,
-} from "lucide-react";
+import { Download, Eye, MoreHorizontal, Pencil, Plus, X } from "lucide-react";
 import { PageHeader } from "@/shared/components/data/page-header";
 import { DataToolbar } from "@/shared/components/data/data-toolbar";
 import { EmptyState } from "@/shared/components/feedback/empty-state";
 import { UnitIdBadge } from "@/shared/components/data/unit-id-badge";
 import { FilterChipGroup } from "@/shared/components/data/filter-chip-group";
 import { ImportDialog } from "@/shared/components/data/import-dialog";
+import { PaginationBar } from "@/shared/components/data/pagination-bar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -27,193 +35,231 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { DatePicker } from "@/shared/components/forms/date-picker";
 import { apiFetch, apiDownload, getErrorMessage } from "@/lib/api/client";
 import type { PublicUser } from "@/lib/auth/session";
 import type { OfficeTaskSummary } from "@/features/tasks/server/serialize";
 import { TaskFormDialog } from "@/features/tasks/components/task-form-dialog";
-import { FinishTaskDialog } from "@/features/tasks/components/finish-task-dialog";
+import { TaskDetailDialog } from "@/features/tasks/components/task-detail-dialog";
+import { TaskReports } from "@/features/tasks/components/task-reports";
+import {
+  TaskPriorityBadge,
+  TaskStatusBadge,
+  shortDay,
+} from "@/features/tasks/components/task-badges";
 import { useDebouncedValue } from "@/shared/hooks/use-debounced-value";
-import { istDateKey, istDisplayDate } from "@/lib/utils/ist";
+import { istDateKey } from "@/lib/utils/ist";
 import {
   OFFICE_TASK_KIND_OPTIONS,
-  OFFICE_TASK_STATUS_OPTIONS,
+  OFFICE_TASK_PRIORITY_OPTIONS,
 } from "@/lib/validations/tasks.schema";
-import { cn } from "@/lib/utils/cn";
+import { isOpenTaskStatus, normalizeTaskStatus } from "@/features/tasks/lib/status";
+
 type ListResponse = {
   data: OfficeTaskSummary[];
   meta: { page: number; pageSize: number; total: number };
 };
 
-type StatusFilter = "open" | "done" | "all";
-type ViewMode = "allotment" | "finishing";
+type Tab = "all" | "pending" | "completed" | "reports";
+type PendingStatus = "any" | "pending" | "in_progress" | "on_hold";
+type Scope = "everyone" | "mine" | "assigned_by_me";
 
-function kindLabel(kind: string) {
-  return OFFICE_TASK_KIND_OPTIONS.find((k) => k.value === kind)?.label ?? kind;
-}
+const PAGE_SIZE = 25;
 
-function statusVariant(status: string): "default" | "success" | "muted" | "warning" {
-  if (status === "done") return "success";
-  if (status === "cancelled") return "muted";
-  return "warning";
+function readTab(v: string | null): Tab {
+  return v === "pending" || v === "completed" || v === "reports" ? v : "all";
 }
 
 export function TasksPage({ user }: { user: PublicUser }) {
   const can = (action: string) => user.permissions.includes(`tasks.${action}`);
+  const canEdit = can("edit");
+  const canCreate = can("create");
+  const canReports = canEdit || can("approve_checkout");
   const canExport = user.permissions.includes("reports.view");
-  const todayKey = istDateKey();
   const searchParams = useSearchParams();
-  const dueFilter = searchParams.get("due");
-  const attentionMode = dueFilter === "overdue" || dueFilter === "today";
 
-  const [view, setView] = useState<ViewMode>(
-    attentionMode ? "finishing" : "allotment"
+  const urlStatus = searchParams.get("status");
+  const [tab, setTab] = useState<Tab>(() => {
+    const t = readTab(searchParams.get("tab"));
+    if (t === "reports" && !canReports) return "all";
+    if (searchParams.get("tab")) return t;
+    // Legacy deep links: status=open / done
+    if (urlStatus === "open") return "pending";
+    if (urlStatus === "done" || urlStatus === "completed") return "completed";
+    return searchParams.get("due") ? "pending" : "all";
+  });
+  const [pendingStatus, setPendingStatus] = useState<PendingStatus>(
+    urlStatus === "pending" || urlStatus === "in_progress" || urlStatus === "on_hold"
+      ? urlStatus
+      : "any"
   );
-  // When deep-linked from Attention, show all kinds (use finishing chip layout loosely)
-  const [workDate, setWorkDate] = useState(todayKey);
-  const [status, setStatus] = useState<StatusFilter>(
-    attentionMode || searchParams.get("status") === "open"
-      ? "open"
-      : searchParams.get("status") === "done"
-        ? "done"
-        : searchParams.get("status") === "all"
-          ? "all"
-          : "open"
+  const [scope, setScope] = useState<Scope>(
+    searchParams.get("mine") === "1" ? "mine" : "everyone"
   );
+  const [priority, setPriority] = useState<string>("any");
+  const [kind, setKind] = useState<string>("any");
+  const [due, setDue] = useState<"overdue" | "today" | null>(() => {
+    const d = searchParams.get("due");
+    return d === "overdue" || d === "today" ? d : null;
+  });
   const [search, setSearch] = useState(searchParams.get("q") ?? "");
-  const [due, setDue] = useState<"overdue" | "today" | null>(
-    dueFilter === "overdue" || dueFilter === "today" ? dueFilter : null
-  );
   const debouncedSearch = useDebouncedValue(search, 300);
+  const [page, setPage] = useState(1);
+
   const [rows, setRows] = useState<OfficeTaskSummary[]>([]);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [formOpen, setFormOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [editing, setEditing] = useState<OfficeTaskSummary | null>(null);
-  const [finishing, setFinishing] = useState<OfficeTaskSummary | null>(null);
+  const [viewing, setViewing] = useState<OfficeTaskSummary | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    const params = new URLSearchParams({
-      page: "1",
-      pageSize: "50",
-    });
-    const globalSearch = Boolean(debouncedSearch) && status === "all" && !due;
-    if (due) {
-      params.set("due", due);
-      if (status !== "all") params.set("status", status);
-    } else if (globalSearch) {
-      // Deep-link / unit-id search — don't pin to work day or allotment kind
-    } else {
-      params.set("workDate", workDate);
-      if (view === "allotment") {
-        params.set("kind", "allotment");
-      }
-      if (status !== "all") params.set("status", status);
-    }
+  const buildParams = useCallback(() => {
+    const params = new URLSearchParams();
+    if (tab === "pending" || tab === "completed") params.set("tab", tab);
+    if (tab === "pending" && pendingStatus !== "any") params.set("status", pendingStatus);
+    if (scope === "mine") params.set("mine", "1");
+    if (scope === "assigned_by_me") params.set("createdByUnitId", user.unitId);
+    if (priority !== "any") params.set("priority", priority);
+    if (kind !== "any") params.set("kind", kind);
+    if (due) params.set("due", due);
     if (debouncedSearch) params.set("q", debouncedSearch);
+    params.set("sort", tab === "completed" ? "completed" : tab === "pending" ? "due" : "created");
+    return params;
+  }, [tab, pendingStatus, scope, priority, kind, due, debouncedSearch, user.unitId]);
 
-    const { ok, data } = await apiFetch<ListResponse>(
-      `/api/tasks?${params.toString()}`
-    );
+  // Reset to page 1 whenever filters change.
+  useEffect(() => {
+    queueMicrotask(() => setPage(1));
+  }, [tab, pendingStatus, scope, priority, kind, due, debouncedSearch]);
+
+  const load = useCallback(async () => {
+    if (tab === "reports") return;
+    setLoading(true);
+    const params = buildParams();
+    params.set("page", String(page));
+    params.set("pageSize", String(PAGE_SIZE));
+    const { ok, data } = await apiFetch<ListResponse>(`/api/tasks?${params.toString()}`);
     setLoading(false);
     if (!ok) {
-      toast.error(
-        getErrorMessage(data as Record<string, unknown>, "Failed to load tasks")
-      );
+      toast.error(getErrorMessage(data as Record<string, unknown>, "Failed to load work"));
       return;
     }
-    setRows((data as unknown as ListResponse).data ?? []);
-  }, [workDate, view, status, debouncedSearch, due]);
+    const body = data as unknown as ListResponse;
+    setRows(body.data ?? []);
+    setTotal(body.meta?.total ?? 0);
+  }, [buildParams, page, tab]);
 
   useEffect(() => {
-    queueMicrotask(() => {
-      void load();
-    });
+    queueMicrotask(() => void load());
   }, [load]);
 
-  // Finishing report: today's done tasks with notes (any kind)
-  const [doneRows, setDoneRows] = useState<OfficeTaskSummary[]>([]);
-  const loadDone = useCallback(async () => {
-    if (view !== "finishing") return;
-    const params = new URLSearchParams({
-      page: "1",
-      pageSize: "50",
-      workDate,
-      status: "done",
-    });
-    const { ok, data } = await apiFetch<ListResponse>(
-      `/api/tasks?${params.toString()}`
-    );
-    if (!ok) return;
-    setDoneRows((data as unknown as ListResponse).data ?? []);
-  }, [view, workDate]);
-
-  useEffect(() => {
-    queueMicrotask(() => {
-      void loadDone();
-    });
-  }, [loadDone]);
-
-  const openRows = useMemo(
-    () => rows.filter((r) => r.status === "open"),
-    [rows]
-  );
-
   async function cancelTask(task: OfficeTaskSummary) {
+    if (!window.confirm(`Cancel “${task.title}”? The employee will be notified.`)) return;
     setBusyId(task.unitId);
     const res = await apiFetch(`/api/tasks/${task.unitId}`, {
       method: "PATCH",
-      json: { status: "cancelled" },
+      json: { status: "cancelled", remarks: "Cancelled by admin" },
     });
     setBusyId(null);
     if (!res.ok) {
-      toast.error(
-        getErrorMessage(
-          res.data as Record<string, unknown>,
-          "Failed to cancel task"
-        )
-      );
+      toast.error(getErrorMessage(res.data as Record<string, unknown>, "Failed to cancel"));
       return;
     }
-    toast.success("Task cancelled");
+    toast.success("Work cancelled");
     void load();
-    void loadDone();
   }
 
-  function refresh() {
-    void load();
-    void loadDone();
+  const todayKey = istDateKey();
+  const isOverdue = (t: OfficeTaskSummary) =>
+    isOpenTaskStatus(t.status) &&
+    Boolean(
+      (t.dueDateKey && t.dueDateKey < todayKey) ||
+        (!t.dueDateKey && t.workDateKey && t.workDateKey < todayKey)
+    );
+  const isMine = (t: OfficeTaskSummary) => t.assigneeUnitId === user.unitId;
+  const canUpdateTask = (t: OfficeTaskSummary) => canEdit || isMine(t);
+
+  function rowActions(task: OfficeTaskSummary) {
+    const status = normalizeTaskStatus(task.status);
+    return (
+      <div className="flex items-center justify-end gap-1">
+        <Button
+          type="button"
+          size="sm"
+          variant={isMine(task) && isOpenTaskStatus(status) ? "default" : "outline"}
+          onClick={() => setViewing(task)}
+        >
+          <Eye className="size-4" />
+          {isMine(task) && isOpenTaskStatus(status) ? "Update" : "View"}
+        </Button>
+        {canEdit ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="size-9 shrink-0"
+                disabled={busyId === task.unitId}
+                aria-label="More actions"
+              >
+                <MoreHorizontal className="size-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                onClick={() => {
+                  setEditing(task);
+                  setFormOpen(true);
+                }}
+              >
+                <Pencil className="size-4" />
+                Edit / reassign
+              </DropdownMenuItem>
+              {status !== "cancelled" && status !== "completed" ? (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    className="text-destructive"
+                    onClick={() => void cancelTask(task)}
+                  >
+                    <X className="size-4" />
+                    Cancel work
+                  </DropdownMenuItem>
+                </>
+              ) : null}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : null}
+      </div>
+    );
   }
 
-  const isToday = workDate === todayKey;
-  const showEmpty = !loading && rows.length === 0;
+  const tabs: { id: Tab; label: string }[] = [
+    { id: "all", label: "All work" },
+    { id: "pending", label: "Pending" },
+    { id: "completed", label: "Completed" },
+    ...(canReports ? [{ id: "reports" as const, label: "Reports" }] : []),
+  ];
 
   return (
     <section className="space-y-5">
       <PageHeader
-        title="Office tasks"
-        description="Assign work to staff. They respond in the evening with a note — required before logout or check-out."
+        title="Work allotment"
+        description="Assign work, track progress and completion. Unfinished work needs admin approval before check-out."
         actions={
           <>
-            {canExport ? (
+            {canExport && tab !== "reports" ? (
               <Button
                 type="button"
                 variant="outline"
                 onClick={async () => {
-                  const params = new URLSearchParams({ type: "tasks" });
-                  if (due) {
-                    params.set("due", due);
-                  } else {
-                    params.set("workDate", workDate);
-                    if (view === "allotment") params.set("kind", "allotment");
-                  }
-                  if (status !== "all") params.set("status", status);
-                  if (debouncedSearch) params.set("q", debouncedSearch);
+                  const params = buildParams();
+                  params.set("type", "tasks");
                   const result = await apiDownload(
                     `/api/exports?${params.toString()}`,
-                    "tasks.xlsx"
+                    "work-allotment.xlsx"
                   );
                   if (!result.ok) toast.error(result.error ?? "Export failed");
                 }}
@@ -222,16 +268,12 @@ export function TasksPage({ user }: { user: PublicUser }) {
                 Export Excel
               </Button>
             ) : null}
-            {can("create") ? (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setImportOpen(true)}
-              >
+            {canCreate ? (
+              <Button type="button" variant="outline" onClick={() => setImportOpen(true)}>
                 Import CSV
               </Button>
             ) : null}
-            {can("create") ? (
+            {canCreate ? (
               <Button
                 type="button"
                 onClick={() => {
@@ -240,315 +282,253 @@ export function TasksPage({ user }: { user: PublicUser }) {
                 }}
               >
                 <Plus className="size-4" />
-                Assign task
+                Assign work
               </Button>
             ) : null}
           </>
         }
       />
 
-      <div className="rounded-2xl border border-border/80 bg-card p-3 shadow-sm sm:p-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <FilterChipGroup
-            aria-label="View"
-            value={view}
-            onChange={(v) => {
-              setDue(null);
-              setView(v);
-              setStatus("open");
-            }}
-            options={[
-              { id: "allotment", label: "Assign" },
-              { id: "finishing", label: "Finish today" },
-            ]}
-          />
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setDue(null);
-                setWorkDate(todayKey);
-              }}
-              className={cn(
-                "shrink-0 rounded-xl px-3.5 py-2 text-sm font-semibold transition-colors",
-                isToday && !due
-                  ? "bg-brand text-brand-foreground shadow-sm"
-                  : "bg-muted/70 text-muted-foreground hover:bg-muted hover:text-navy"
-              )}
-            >
-              Today
-            </button>
-            <div className="min-w-0 flex-1 sm:w-44">
-              <DatePicker
-                value={workDate}
-                onChange={(d) => {
-                  setDue(null);
-                  setWorkDate(d);
-                }}
-              />
-            </div>
-          </div>
-        </div>
-        <p className="mt-3 border-t border-border/60 pt-3 text-sm text-muted-foreground">
-          {due === "overdue"
-            ? "Open tasks past due"
-            : due === "today"
-              ? "Open tasks due today"
-              : `Work day · ${istDisplayDate(new Date(`${workDate}T12:00:00+05:30`))}`}
-          {!loading ? (
-            <span>
-              {" "}
-              · {rows.length} task{rows.length === 1 ? "" : "s"}
-              {!due && view === "allotment" ? " (allotment)" : ""}
-            </span>
-          ) : null}
-          {due ? (
-            <button
-              type="button"
-              className="ml-2 text-navy underline underline-offset-2"
-              onClick={() => setDue(null)}
-            >
-              Clear due filter
-            </button>
-          ) : null}
-        </p>
-      </div>
+      <FilterChipGroup aria-label="Work view" value={tab} onChange={setTab} options={tabs} />
 
-      <DataToolbar
-        search={
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search title, notes, case…"
-            className="w-full"
-          />
-        }
-        filters={
-          <FilterChipGroup
-            aria-label="Status"
-            size="sm"
-            value={status}
-            onChange={setStatus}
-            options={[
-              { id: "open", label: "Open" },
-              { id: "done", label: "Done" },
-              { id: "all", label: "All" },
-            ]}
-          />
-        }
-      />
-
-      {loading ? (
-        <div className="space-y-3">
-          {[1, 2, 3].map((i) => (
-            <div
-              key={i}
-              className="h-24 animate-pulse rounded-2xl border border-border/60 bg-muted/40"
-            />
-          ))}
-        </div>
-      ) : showEmpty ? (
-        <EmptyState
-          title={
-            view === "allotment"
-              ? "No tasks for this day"
-              : "No open tasks for this day"
-          }
-          description={
-            view === "allotment"
-              ? "Assign work to one person or all staff."
-              : "Open tasks show here so staff can respond with a note."
-          }
-          action={
-            can("create") ? (
-              <Button
-                type="button"
-                onClick={() => {
-                  setEditing(null);
-                  setFormOpen(true);
-                }}
-              >
-                Assign task
-              </Button>
-            ) : undefined
-          }
-        />
+      {tab === "reports" ? (
+        <TaskReports />
       ) : (
-        <ul className="space-y-3">
-          {rows.map((task) => (
-            <li
-              key={task.unitId}
-              className="rounded-2xl border border-border/80 bg-card p-4 shadow-sm"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="font-semibold text-navy">{task.title}</h3>
-                    <Badge variant={statusVariant(task.status)}>
-                      {OFFICE_TASK_STATUS_OPTIONS.find(
-                        (s) => s.value === task.status
-                      )?.label ?? task.status}
-                    </Badge>
-                    <Badge variant="muted">{kindLabel(task.kind)}</Badge>
-                  </div>
-                  <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                    <UnitIdBadge value={task.unitId} />
-                    {task.assigneeName || task.assigneeUnitId ? (
-                      <span>
-                        {task.assigneeName || task.assigneeUnitId}
-                      </span>
-                    ) : (
-                      <span>Unassigned</span>
-                    )}
-                    {task.caseUnitId ? (
-                      <span>{task.caseNumber || task.caseUnitId}</span>
-                    ) : null}
-                  </div>
-                  {task.notes ? (
-                    <p className="mt-2 text-sm text-muted-foreground">
-                      {task.notes}
-                    </p>
-                  ) : null}
-                  {task.status === "done" && task.finishNote ? (
-                    <p className="mt-2 rounded-xl bg-muted/50 px-3 py-2 text-sm text-navy">
-                      <span className="font-medium">Finish: </span>
-                      {task.finishNote}
-                    </p>
-                  ) : null}
-                </div>
-
-                {can("edit") ? (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="size-9 shrink-0"
-                        disabled={busyId === task.unitId}
-                      >
-                        <MoreHorizontal className="size-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      {task.status === "open" ? (
-                        <DropdownMenuItem onClick={() => setFinishing(task)}>
-                          <Check className="size-4" />
-                          Mark done
-                        </DropdownMenuItem>
-                      ) : null}
-                      <DropdownMenuItem
-                        onClick={() => {
-                          setEditing(task);
-                          setFormOpen(true);
-                        }}
-                      >
-                        <Pencil className="size-4" />
-                        Edit
-                      </DropdownMenuItem>
-                      {task.status === "open" ? (
-                        <>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            className="text-destructive"
-                            onClick={() => void cancelTask(task)}
-                          >
-                            <X className="size-4" />
-                            Cancel
-                          </DropdownMenuItem>
-                        </>
-                      ) : null}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+        <>
+          <DataToolbar
+            search={
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search title, ID, case, employee ID…"
+                className="w-full"
+              />
+            }
+            filters={
+              <div className="flex flex-wrap items-center gap-2">
+                <FilterChipGroup
+                  aria-label="Whose work"
+                  size="sm"
+                  value={scope}
+                  onChange={setScope}
+                  options={[
+                    { id: "everyone", label: "Everyone" },
+                    { id: "mine", label: "Assigned to me" },
+                    ...(canCreate
+                      ? [{ id: "assigned_by_me" as const, label: "Assigned by me" }]
+                      : []),
+                  ]}
+                />
+                {tab === "pending" ? (
+                  <Select
+                    value={pendingStatus}
+                    onValueChange={(v) => setPendingStatus(v as PendingStatus)}
+                  >
+                    <SelectTrigger className="h-9 w-36">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="any">Any open status</SelectItem>
+                      <SelectItem value="pending">Pending</SelectItem>
+                      <SelectItem value="in_progress">In progress</SelectItem>
+                      <SelectItem value="on_hold">On hold</SelectItem>
+                    </SelectContent>
+                  </Select>
                 ) : null}
+                <Select value={priority} onValueChange={setPriority}>
+                  <SelectTrigger className="h-9 w-32">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="any">Any priority</SelectItem>
+                    {OFFICE_TASK_PRIORITY_OPTIONS.map((o) => (
+                      <SelectItem key={o.value} value={o.value}>
+                        {o.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Select value={kind} onValueChange={setKind}>
+                  <SelectTrigger className="h-9 w-32">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="any">Any type</SelectItem>
+                    {OFFICE_TASK_KIND_OPTIONS.map((o) => (
+                      <SelectItem key={o.value} value={o.value}>
+                        {o.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
+            }
+          />
 
-              {view === "finishing" &&
-              task.status === "open" &&
-              can("edit") ? (
-                <div className="mt-3 border-t border-border/60 pt-3">
+          {due ? (
+            <p className="text-sm text-muted-foreground">
+              Showing unfinished work {due === "overdue" ? "past due" : "due today"}.
+              <button
+                type="button"
+                className="ml-2 text-navy underline underline-offset-2"
+                onClick={() => setDue(null)}
+              >
+                Clear
+              </button>
+            </p>
+          ) : null}
+
+          {loading ? (
+            <div className="space-y-2">
+              {[1, 2, 3].map((i) => (
+                <div
+                  key={i}
+                  className="h-14 animate-pulse rounded-xl border border-border/60 bg-muted/40"
+                />
+              ))}
+            </div>
+          ) : rows.length === 0 ? (
+            <EmptyState
+              title={
+                tab === "completed"
+                  ? "No completed work"
+                  : tab === "pending"
+                    ? "No pending work"
+                    : "No work yet"
+              }
+              description={
+                canCreate ? "Assign work to an employee to get started." : "Nothing here right now."
+              }
+              action={
+                canCreate ? (
                   <Button
                     type="button"
-                    size="sm"
-                    onClick={() => setFinishing(task)}
+                    onClick={() => {
+                      setEditing(null);
+                      setFormOpen(true);
+                    }}
                   >
-                    <Check className="size-4" />
-                    Finish with note
+                    Assign work
                   </Button>
-                </div>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {view === "finishing" ? (
-        <section className="space-y-3">
-          <div className="flex items-baseline justify-between gap-2 border-b border-border/70 pb-2">
-            <h2 className="text-sm font-semibold tracking-wide text-navy uppercase">
-              Finishing report
-            </h2>
-            <span className="text-xs text-muted-foreground">
-              {doneRows.length} done
-            </span>
-          </div>
-          {doneRows.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Done tasks with finishing notes will list here for this work day.
-            </p>
+                ) : undefined
+              }
+            />
           ) : (
-            <ul className="space-y-2">
-              {doneRows.map((task) => (
-                <li
-                  key={`done-${task.unitId}`}
-                  className="rounded-xl border border-border/70 bg-muted/30 px-4 py-3"
-                >
-                  <p className="font-medium text-navy">{task.title}</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    {task.assigneeName || task.assigneeUnitId || "Unassigned"}
-                    {task.caseNumber || task.caseUnitId
-                      ? ` · ${task.caseNumber || task.caseUnitId}`
-                      : ""}
-                  </p>
-                  {task.finishNote ? (
-                    <p className="mt-1.5 text-sm text-muted-foreground">
-                      {task.finishNote}
-                    </p>
-                  ) : (
-                    <p className="mt-1.5 text-sm text-muted-foreground italic">
-                      No finishing note
-                    </p>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      ) : null}
+            <>
+              <div className="hidden overflow-hidden rounded-xl border border-border/80 bg-card shadow-sm md:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Work ID</TableHead>
+                      <TableHead>Title</TableHead>
+                      <TableHead>Assigned by</TableHead>
+                      <TableHead>Assigned to</TableHead>
+                      <TableHead>Assigned</TableHead>
+                      <TableHead>Due</TableHead>
+                      <TableHead>Priority</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead className="text-right">Action</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {rows.map((t) => (
+                      <TableRow key={t.unitId}>
+                        <TableCell>
+                          <UnitIdBadge value={t.unitId} />
+                        </TableCell>
+                        <TableCell className="max-w-64">
+                          <p className="truncate font-medium text-navy">{t.title}</p>
+                          {t.lastProgressNote ? (
+                            <p className="truncate text-xs text-muted-foreground">
+                              {t.lastProgressNote}
+                            </p>
+                          ) : null}
+                        </TableCell>
+                        <TableCell className="text-sm">
+                          {t.createdByName || t.createdByUnitId || "—"}
+                        </TableCell>
+                        <TableCell className="text-sm">
+                          {t.assigneeName || t.assigneeUnitId || "—"}
+                        </TableCell>
+                        <TableCell className="text-sm whitespace-nowrap">
+                          {shortDay(istDateKey(new Date(t.createdAt)))}
+                        </TableCell>
+                        <TableCell
+                          className={
+                            isOverdue(t)
+                              ? "text-sm font-medium whitespace-nowrap text-destructive"
+                              : "text-sm whitespace-nowrap"
+                          }
+                        >
+                          {shortDay(t.dueDateKey)}
+                        </TableCell>
+                        <TableCell>
+                          <TaskPriorityBadge priority={t.priority} />
+                        </TableCell>
+                        <TableCell>
+                          <TaskStatusBadge status={t.status} />
+                        </TableCell>
+                        <TableCell>{rowActions(t)}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
 
-      {!loading && view === "allotment" && openRows.length > 0 ? (
-        <p className="text-xs text-muted-foreground">
-          {openRows.length} open allotment
-          {openRows.length === 1 ? "" : "s"} for this day.
-        </p>
-      ) : null}
+              <ul className="space-y-3 md:hidden">
+                {rows.map((t) => (
+                  <li
+                    key={t.unitId}
+                    className="rounded-2xl border border-border/80 bg-card p-4 shadow-sm"
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-semibold text-navy">{t.title}</h3>
+                      <TaskStatusBadge status={t.status} />
+                      <TaskPriorityBadge priority={t.priority} />
+                    </div>
+                    <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                      <UnitIdBadge value={t.unitId} />
+                      <span>To: {t.assigneeName || t.assigneeUnitId || "—"}</span>
+                      <span>By: {t.createdByName || t.createdByUnitId || "—"}</span>
+                      <span className={isOverdue(t) ? "font-medium text-destructive" : ""}>
+                        Due: {shortDay(t.dueDateKey)}
+                      </span>
+                    </div>
+                    {t.lastProgressNote ? (
+                      <p className="mt-2 text-sm text-muted-foreground">{t.lastProgressNote}</p>
+                    ) : null}
+                    <div className="mt-3 border-t border-border/60 pt-3">{rowActions(t)}</div>
+                  </li>
+                ))}
+              </ul>
+
+              <PaginationBar
+                page={page}
+                pageSize={PAGE_SIZE}
+                total={total}
+                onPageChange={setPage}
+              />
+            </>
+          )}
+        </>
+      )}
 
       <TaskFormDialog
         open={formOpen}
         onOpenChange={setFormOpen}
         task={editing}
-        defaultWorkDate={workDate}
-        defaultKind={view === "allotment" ? "allotment" : "general"}
-        onSaved={refresh}
+        onSaved={() => void load()}
       />
 
-      <FinishTaskDialog
-        open={Boolean(finishing)}
+      <TaskDetailDialog
+        open={Boolean(viewing)}
         onOpenChange={(open) => {
-          if (!open) setFinishing(null);
+          if (!open) setViewing(null);
         }}
-        task={finishing}
-        onSaved={refresh}
+        task={viewing}
+        canUpdate={viewing ? canUpdateTask(viewing) : false}
+        canCancel={canEdit}
+        onSaved={() => void load()}
       />
 
       <ImportDialog
@@ -557,8 +537,8 @@ export function TasksPage({ user }: { user: PublicUser }) {
         title="Import work allotment"
         endpoint="/api/tasks/import"
         sampleHref="/samples/tasks.sample.csv"
-        columnsHint={`Required: title, workDate (YYYY-MM-DD). Optional: assigneeUnitId, caseUnitId, kind (default allotment). Prefill workDate as ${workDate} for today’s board.`}
-        onImported={refresh}
+        columnsHint={`Required: title, workDate (YYYY-MM-DD). Optional: assigneeUnitId, caseUnitId, kind, priority (low/medium/high), dueDate, description. Today is ${todayKey}.`}
+        onImported={() => void load()}
       />
     </section>
   );

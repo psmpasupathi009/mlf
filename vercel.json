@@ -7,6 +7,10 @@
     {
       "path": "/api/cron/appointment-confirm-remind",
       "schedule": "*/15 * * * *"
+    },
+    {
+      "path": "/api/cron/task-due-remind",
+      "schedule": "30 3 * * *"
     }
   ],
   "functions": {
@@ -14,6 +18,9 @@
       "maxDuration": 300
     },
     "app/api/cron/appointment-confirm-remind/route.ts": {
+      "maxDuration": 60
+    },
+    "app/api/cron/task-due-remind/route.ts": {
       "maxDuration": 60
     }
   }

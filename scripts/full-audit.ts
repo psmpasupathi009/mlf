@@ -814,9 +814,10 @@ async function main() {
     "HRMS",
     "POST",
     "/api/hrms/attendance/check-out",
-    "Daily check-out",
+    "Daily check-out (gated on incomplete work)",
     { notes: "audit", latitude: 11.341, longitude: 77.7172, accuracy: 25 },
-    (s, j) => accept(s, j) || s === 409
+    // 400 = CHECKOUT_REASON_REQUIRED / CHECKOUT_APPROVAL_PENDING when work is open
+    (s, j) => accept(s, j) || s === 409 || s === 400
   );
   await testApi(jar, "HRMS", "GET", "/api/hrms/presence", "Office presence board");
   await testApi(jar, "HRMS", "GET", "/api/hrms/leave", "List leave requests");
@@ -924,10 +925,35 @@ async function main() {
   );
   const taskUnitId = pick(task.json, "task");
   if (taskUnitId) {
-    await testApi(jar, "Tasks", "PATCH", `/api/tasks/${taskUnitId}`, "Update task", {
-      status: "done",
+    await testApi(jar, "Tasks", "GET", `/api/tasks/${taskUnitId}`, "Work detail");
+    await testApi(jar, "Tasks", "PATCH", `/api/tasks/${taskUnitId}`, "Assignee progress update", {
+      status: "in_progress",
+      progressNote: "Audit: started",
+    });
+    await testApi(
+      jar,
+      "Tasks",
+      "GET",
+      `/api/tasks/${taskUnitId}/progress`,
+      "Work progress history"
+    );
+    await testApi(jar, "Tasks", "PATCH", `/api/tasks/${taskUnitId}`, "Complete work", {
+      status: "completed",
+      progressNote: "Audit: done",
     });
   }
+  await testApi(jar, "Tasks", "GET", "/api/tasks?tab=pending", "Pending work tab");
+  await testApi(jar, "Tasks", "GET", "/api/tasks?tab=completed", "Completed work tab");
+  await testApi(jar, "Tasks", "GET", "/api/tasks/summary", "Employee-wise work report");
+  await testApi(jar, "Tasks", "GET", "/api/tasks/assignees", "Assignable employees");
+  await testApi(jar, "Tasks", "GET", "/api/tasks/pending-response", "My incomplete work + checkout state");
+  await testApi(
+    jar,
+    "HRMS",
+    "GET",
+    "/api/hrms/checkout-requests?status=pending",
+    "Checkout approval inbox"
+  );
   await testApi(
     jar,
     "Tasks",

@@ -116,7 +116,20 @@ export type DashboardSummary = {
     advocateCount: number;
     officeHoliday?: { title: string; notes: string | null } | null;
   };
+  work?: WorkSummary;
   attention?: AttentionItem[];
+};
+
+export type WorkSummary = {
+  /** office = admin view of all work; mine = only my assignments */
+  scope: "office" | "mine";
+  totalAssigned: number;
+  pending: number;
+  inProgress: number;
+  onHold: number;
+  completed: number;
+  overdue: number;
+  pendingCheckoutApprovals: number | null;
 };
 
 export type DayKindFilter = "all" | "appointments" | "hearings";

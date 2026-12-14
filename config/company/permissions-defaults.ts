@@ -46,6 +46,7 @@ export const PERMISSION_CATALOG: {
   { module: "tasks", action: "view" },
   { module: "tasks", action: "create" },
   { module: "tasks", action: "edit" },
+  { module: "tasks", action: "approve_checkout" },
   { module: "reports", action: "view" },
 ];
 
@@ -77,6 +78,7 @@ export const ACTION_LABELS: Record<string, string> = {
   own_leave: "Own leave",
   manage_attendance: "Team attendance",
   approve_leave: "Approve leave",
+  approve_checkout: "Approve early check-out",
 };
 
 export const ROLE_LABELS: Record<UserRole, string> = {
@@ -199,6 +201,7 @@ function buildMatrix(): Matrix {
     ["tasks", "view"],
     ["tasks", "create"],
     ["tasks", "edit"],
+    ["tasks", "approve_checkout"],
     ["reports", "view"],
   ]);
 
@@ -217,9 +220,9 @@ function buildMatrix(): Matrix {
     ["cases", "upload"],
     ["dak", "view"],
     ["dak", "create"],
+    // Assign work; no blanket edit (assignees self-update their own tasks).
     ["tasks", "view"],
     ["tasks", "create"],
-    ["tasks", "edit"],
   ]);
 
   // staff
@@ -238,9 +241,8 @@ function buildMatrix(): Matrix {
     ["dak", "view"],
     ["dak", "create"],
     ["dak", "edit"],
+    // View allotments + update own; admins assign.
     ["tasks", "view"],
-    ["tasks", "create"],
-    ["tasks", "edit"],
   ]);
 
   // accountant — cash book + read clients/cases + CSV import when granted upload

@@ -1,5 +1,12 @@
 import { z } from "zod";
 import { istDayBounds } from "@/lib/utils/ist";
+import {
+  TASK_PRIORITIES,
+  TASK_PRIORITY_LABELS,
+  TASK_STATUSES,
+  TASK_STATUS_LABELS,
+  LEGACY_TASK_STATUS_MAP,
+} from "@/features/tasks/lib/status";
 
 export const officeTaskKindEnum = z.enum([
   "allotment",
@@ -10,7 +17,15 @@ export const officeTaskKindEnum = z.enum([
   "general",
 ]);
 
-export const officeTaskStatusEnum = z.enum(["open", "done", "cancelled"]);
+export const officeTaskStatusEnum = z.enum(TASK_STATUSES);
+export const officeTaskPriorityEnum = z.enum(TASK_PRIORITIES);
+
+/** Accept legacy `open` / `done` from older clients and map them forward. */
+const statusField = z
+  .string()
+  .trim()
+  .transform((v) => LEGACY_TASK_STATUS_MAP[v] ?? v)
+  .pipe(officeTaskStatusEnum);
 
 /** Accept ISO / Date, or YYYY-MM-DD as IST calendar day. */
 const optionalDayField = z
@@ -30,57 +45,94 @@ const optionalDayField = z
     "Invalid date"
   );
 
+const optionalLongText = (max: number) =>
+  z.string().trim().max(max).optional().or(z.literal(""));
+
 export const createOfficeTaskSchema = z
   .object({
     title: z.string().trim().min(1, "Title is required").max(200),
+    description: optionalLongText(2000),
+    instructions: optionalLongText(2000),
+    priority: officeTaskPriorityEnum.optional().default("medium"),
     kind: officeTaskKindEnum.optional().default("general"),
-    status: officeTaskStatusEnum.optional().default("open"),
+    status: statusField.optional().default("pending"),
+    startDate: optionalDayField,
     dueDate: optionalDayField,
     workDate: optionalDayField,
     assigneeUnitId: z.string().trim().optional().or(z.literal("")),
-    /** Create one open task for every active office employee. */
+    /** Create one task for every active office employee. */
     assignToAllStaff: z.boolean().optional().default(false),
     caseUnitId: z.string().trim().optional().or(z.literal("")),
-    notes: z.string().trim().max(1000).optional().or(z.literal("")),
-    finishNote: z.string().trim().max(1000).optional().or(z.literal("")),
+    notes: optionalLongText(1000),
+    finishNote: optionalLongText(1000),
   })
   .superRefine((data, ctx) => {
-    if (data.status === "done" && !(data.finishNote ?? "").trim()) {
+    if (data.startDate && data.dueDate && data.dueDate < data.startDate) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["dueDate"],
+        message: "Due date cannot be before start date",
+      });
+    }
+    if (data.status === "completed" && !(data.finishNote ?? "").trim()) {
       ctx.addIssue({
         code: "custom",
         path: ["finishNote"],
-        message: "Finishing note is required when marking done",
+        message: "Completion note is required when creating completed work",
       });
     }
   });
 
+/** Admin / editor update (tasks.edit). */
 export const updateOfficeTaskSchema = z
   .object({
     title: z.string().trim().min(1).max(200).optional(),
+    description: optionalLongText(2000),
+    instructions: optionalLongText(2000),
+    priority: officeTaskPriorityEnum.optional(),
     kind: officeTaskKindEnum.optional(),
-    status: officeTaskStatusEnum.optional(),
+    status: statusField.optional(),
+    startDate: optionalDayField,
     dueDate: optionalDayField,
     workDate: optionalDayField,
     assigneeUnitId: z.string().trim().optional().or(z.literal("")),
     caseUnitId: z.string().trim().optional().or(z.literal("")),
-    notes: z.string().trim().max(1000).optional().or(z.literal("")),
-    finishNote: z.string().trim().max(1000).optional().or(z.literal("")),
+    notes: optionalLongText(1000),
+    finishNote: optionalLongText(1000),
+    /** Progress history row text (optional on any update). */
+    progressNote: optionalLongText(1000),
+    remarks: optionalLongText(1000),
   })
   .superRefine((data, ctx) => {
-    // Empty string would wipe the note while marking done — reject it.
-    // Omitting finishNote is allowed when an existing note is already stored.
+    if (data.startDate && data.dueDate && data.dueDate < data.startDate) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["dueDate"],
+        message: "Due date cannot be before start date",
+      });
+    }
+    // A whitespace-only note would wipe the note while completing — reject it.
+    // Omitting the note is fine (server falls back to progressNote / stored note).
     if (
-      data.status === "done" &&
+      data.status === "completed" &&
       data.finishNote !== undefined &&
       !data.finishNote.trim()
     ) {
       ctx.addIssue({
         code: "custom",
         path: ["finishNote"],
-        message: "Finishing note is required when marking done",
+        message: "Completion note is required when marking completed",
       });
     }
   });
+
+/** Keys an assignee may send on their own task without tasks.edit. */
+export const ASSIGNEE_UPDATE_KEYS = [
+  "status",
+  "progressNote",
+  "remarks",
+  "finishNote",
+] as const;
 
 export const OFFICE_TASK_KIND_OPTIONS = [
   { value: "allotment", label: "Allotment" },
@@ -91,16 +143,20 @@ export const OFFICE_TASK_KIND_OPTIONS = [
   { value: "general", label: "General" },
 ] as const;
 
-export const OFFICE_TASK_STATUS_OPTIONS = [
-  { value: "open", label: "Open" },
-  { value: "done", label: "Done" },
-  { value: "cancelled", label: "Cancelled" },
-] as const;
+export const OFFICE_TASK_STATUS_OPTIONS = TASK_STATUSES.map((value) => ({
+  value,
+  label: TASK_STATUS_LABELS[value],
+}));
+
+export const OFFICE_TASK_PRIORITY_OPTIONS = TASK_PRIORITIES.map((value) => ({
+  value,
+  label: TASK_PRIORITY_LABELS[value],
+}));
 
 const optionalText = (max: number) =>
   z.string().trim().max(max).optional().or(z.literal(""));
 
-/** CSV import rows — create open tasks only (morning allotment). */
+/** CSV import rows — create pending tasks only (morning allotment). */
 export const importTasksRowSchema = z.object({
   title: z.string().trim().min(1, "Title is required").max(200),
   workDate: z
@@ -110,6 +166,9 @@ export const importTasksRowSchema = z.object({
   assigneeUnitId: optionalText(40),
   caseUnitId: optionalText(40),
   kind: optionalText(40),
+  priority: optionalText(10),
+  dueDate: optionalText(20),
+  description: optionalText(2000),
 });
 
 export const importTasksSchema = z.object({

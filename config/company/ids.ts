@@ -16,6 +16,8 @@ export const idConfig = {
     timeBlock: "ATB",
     dak: "DAK",
     officeTask: "TSK",
+    officeTaskProgress: "TSP",
+    checkoutRequest: "COR",
     notification: "NTF",
     holiday: "HOL",
     courtDuty: "CDU",

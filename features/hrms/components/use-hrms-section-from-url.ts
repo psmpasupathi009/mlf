@@ -9,6 +9,7 @@ const SECTION_VALUES = new Set<DeskSection>([
   "history",
   "leave",
   "holidays",
+  "checkout",
 ]);
 
 /**

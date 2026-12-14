@@ -61,6 +61,9 @@ export const IMPORT_TASK_COLUMNS = [
   "assigneeUnitId",
   "caseUnitId",
   "kind",
+  "priority",
+  "dueDate",
+  "description",
 ] as const;
 
 export const IMPORT_APPOINTMENT_COLUMNS = [

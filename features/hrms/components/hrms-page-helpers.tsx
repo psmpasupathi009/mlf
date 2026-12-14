@@ -33,7 +33,7 @@ export type AttendanceList = {
   meta: { total: number };
 };
 export type LeaveList = { data: LeaveSummary[]; meta: { total: number } };
-export type DeskSection = "today" | "history" | "leave" | "holidays";
+export type DeskSection = "today" | "history" | "leave" | "holidays" | "checkout";
 
 export const LEAVE_VARIANT: Record<
   string,

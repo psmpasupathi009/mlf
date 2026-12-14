@@ -28,6 +28,11 @@ import {
 } from "@/features/cases/server/filters";
 import { istDateKey, istDayBounds, formatIstTime } from "@/lib/utils/ist";
 import { displayMobile } from "@/lib/auth/mobile";
+import { buildTaskListWhere } from "@/features/tasks/server/list-where";
+import {
+  TASK_STATUS_LABELS,
+  normalizeTaskStatus,
+} from "@/features/tasks/lib/status";
 import { containsInsensitive } from "@/lib/db/search";
 import { isModuleEnabled } from "@/config/company/modules";
 import {
@@ -286,84 +291,61 @@ export const GET = apiHandler(async (request) => {
   } else if (type === "tasks") {
     const { user, response } = await requirePerm(request, "tasks", "view");
     if (!user) return response;
-    const workDate = url.searchParams.get("workDate")?.trim();
-    const status = url.searchParams.get("status")?.trim();
-    const kind = url.searchParams.get("kind")?.trim();
-    const q = url.searchParams.get("q")?.trim() ?? "";
-    const due = url.searchParams.get("due")?.trim();
-    const todayKey = istDateKey();
-    const { start: todayStart, end: todayEnd } = istDayBounds(todayKey);
-    const and: Prisma.OfficeTaskWhereInput[] = [];
-    if (due === "overdue") {
-      and.push({
-        OR: [
-          { dueDate: { lt: todayStart } },
-          { AND: [{ dueDate: null }, { workDate: { lt: todayStart } }] },
-        ],
-      });
-    } else if (due === "today") {
-      and.push({
-        OR: [
-          { dueDate: { gte: todayStart, lte: todayEnd } },
-          { workDate: { gte: todayStart, lte: todayEnd } },
-        ],
-      });
-    }
-    if (q) {
-      and.push({
-        OR: [
-          { title: containsInsensitive(q) },
-          { notes: containsInsensitive(q) },
-          { finishNote: containsInsensitive(q) },
-          { unitId: containsInsensitive(q) },
-          { caseUnitId: containsInsensitive(q) },
-          { assigneeUnitId: containsInsensitive(q) },
-        ],
-      });
-    }
-    const where: Prisma.OfficeTaskWhereInput = {
-      ...(status ? { status } : due ? { status: "open" } : {}),
-      ...(kind ? { kind } : {}),
-      ...(workDate && !due
-        ? (() => {
-            const { start, end } = istDayBounds(workDate);
-            return { workDate: { gte: start, lte: end } };
-          })()
-        : {}),
-      ...(and.length ? { AND: and } : {}),
-    };
+    const where = await buildTaskListWhere(url.searchParams, user);
     const rows = await prisma.officeTask.findMany({
       where,
-      orderBy: [{ workDate: "desc" }, { createdAt: "desc" }],
+      orderBy: [{ createdAt: "desc" }],
       take: 5000,
     });
-    const sheet = workbook.addWorksheet("Tasks");
+    const people = await prisma.user.findMany({
+      where: {
+        OR: [
+          { unitId: { in: [...new Set(rows.map((r) => r.assigneeUnitId).filter(Boolean) as string[])] } },
+          { id: { in: [...new Set(rows.map((r) => r.createdById).filter(Boolean) as string[])] } },
+        ],
+      },
+      select: { id: true, unitId: true, name: true },
+    });
+    const byUnit = new Map(people.map((p) => [p.unitId, p]));
+    const byId = new Map(people.map((p) => [p.id, p]));
+    const day = (d: Date | null) => (d ? istDateKey(d) : "");
+    const sheet = workbook.addWorksheet("Work allotment");
     sheet.columns = [
-      { header: "unitId", key: "unitId", width: 14 },
-      { header: "title", key: "title", width: 32 },
-      { header: "kind", key: "kind", width: 14 },
-      { header: "status", key: "status", width: 12 },
-      { header: "workDate", key: "workDate", width: 14 },
-      { header: "dueDate", key: "dueDate", width: 14 },
-      { header: "assigneeUnitId", key: "assigneeUnitId", width: 14 },
-      { header: "caseUnitId", key: "caseUnitId", width: 14 },
-      { header: "notes", key: "notes", width: 28 },
-      { header: "finishNote", key: "finishNote", width: 28 },
-      { header: "completedAt", key: "completedAt", width: 20 },
+      { header: "Work ID", key: "unitId", width: 14 },
+      { header: "Title", key: "title", width: 32 },
+      { header: "Assigned by", key: "assignedBy", width: 20 },
+      { header: "Assigned to", key: "assignedTo", width: 20 },
+      { header: "Assigned date", key: "createdAt", width: 14 },
+      { header: "Start date", key: "startDate", width: 14 },
+      { header: "Due date", key: "dueDate", width: 14 },
+      { header: "Priority", key: "priority", width: 10 },
+      { header: "Status", key: "status", width: 12 },
+      { header: "Kind", key: "kind", width: 14 },
+      { header: "Case", key: "caseUnitId", width: 14 },
+      { header: "Description", key: "description", width: 36 },
+      { header: "Completion note", key: "finishNote", width: 32 },
+      { header: "Completed at", key: "completedAt", width: 20 },
     ];
     for (const r of rows) {
+      const assignee = r.assigneeUnitId ? byUnit.get(r.assigneeUnitId) : undefined;
+      const creator = r.createdById ? byId.get(r.createdById) : undefined;
       sheet.addRow({
         unitId: r.unitId,
         title: r.title,
+        assignedBy: creator ? `${creator.name ?? ""} (${creator.unitId})`.trim() : "",
+        assignedTo: assignee
+          ? `${assignee.name ?? ""} (${assignee.unitId})`.trim()
+          : (r.assigneeUnitId ?? ""),
+        createdAt: day(r.createdAt),
+        startDate: day(r.startDate),
+        dueDate: day(r.dueDate),
+        priority: r.priority,
+        status: TASK_STATUS_LABELS[normalizeTaskStatus(r.status)],
         kind: r.kind,
-        status: r.status,
-        workDate: r.workDate?.toISOString().slice(0, 10) ?? "",
-        dueDate: r.dueDate?.toISOString().slice(0, 10) ?? "",
-        assigneeUnitId: r.assigneeUnitId ?? "",
         caseUnitId: r.caseUnitId ?? "",
-        notes: r.notes ?? "",
+        description: r.description ?? r.notes ?? "",
         finishNote: r.finishNote ?? "",
-        completedAt: r.completedAt?.toISOString() ?? "",
+        completedAt: r.completedAt ? `${istDateKey(r.completedAt)} ${formatIstTime(r.completedAt)}` : "",
       });
     }
   } else if (type === "dak") {

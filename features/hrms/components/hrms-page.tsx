@@ -17,7 +17,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { apiFetch, getErrorMessage } from "@/lib/api/client";
+import { apiFetch, getErrorCode, getErrorMessage } from "@/lib/api/client";
 import type { PublicUser } from "@/lib/auth/session";
 import type {
   AttendanceSummary,
@@ -52,10 +52,11 @@ import { dateIsOfficeHoliday } from "@/features/hrms/lib/office-holiday";
 import { getAttendanceLocation } from "@/features/hrms/lib/get-attendance-location";
 import { istAddCalendarDays, istDateKey } from "@/lib/utils/ist";
 import { cn } from "@/lib/utils/cn";
-import {
-  PendingTasksGateDialog,
-  fetchPendingTaskResponses,
-} from "@/features/tasks/components/finish-task-dialog";
+import { fetchPendingWork } from "@/features/tasks/lib/pending-work-client";
+import type { OfficeTaskSummary } from "@/features/tasks/server/serialize";
+import type { CheckoutRequestSummary } from "@/features/hrms/server/checkout-request-serialize";
+import { CheckoutReasonDialog } from "@/features/hrms/components/checkout-reason-dialog";
+import { CheckoutApprovalsSection } from "@/features/hrms/components/checkout-approvals-section";
 
 type HolidayList = {
   data: OfficeHolidaySummary[];
@@ -66,6 +67,7 @@ export function HrmsPage({ user }: { user: PublicUser }) {
   const canApproveLeave = user.permissions.includes("hrms.approve_leave");
   const canOwnAttendance = user.permissions.includes("hrms.own_attendance");
   const canOwnLeave = user.permissions.includes("hrms.own_leave");
+  const canApproveCheckout = user.permissions.includes("tasks.approve_checkout");
   const canViewHolidays =
     canManageAttendance ||
     user.permissions.includes("hrms.view") ||
@@ -96,7 +98,11 @@ export function HrmsPage({ user }: { user: PublicUser }) {
   const [checkInOpen, setCheckInOpen] = useState(false);
   const [checkInNotes, setCheckInNotes] = useState("");
   const [checkBusy, setCheckBusy] = useState(false);
-  const [taskGateOpen, setTaskGateOpen] = useState(false);
+  const [reasonOpen, setReasonOpen] = useState(false);
+  const [incompleteWork, setIncompleteWork] = useState<OfficeTaskSummary[]>([]);
+  const [checkoutRequest, setCheckoutRequest] =
+    useState<CheckoutRequestSummary | null>(null);
+  const [pendingCheckoutCount, setPendingCheckoutCount] = useState(0);
   const [cancelTarget, setCancelTarget] = useState<LeaveSummary | null>(null);
   const [rejectTarget, setRejectTarget] = useState<LeaveSummary | null>(null);
   const [rejectReason, setRejectReason] = useState("");
@@ -131,7 +137,7 @@ export function HrmsPage({ user }: { user: PublicUser }) {
     return hit
       ? { unitId: hit.unitId, title: hit.title, notes: hit.notes }
       : null;
-  }, [presence?.officeHoliday, holidays, today]);
+  }, [presence, holidays, today]);
 
   const onLeaveToday = useMemo(
     () =>
@@ -209,6 +215,33 @@ export function HrmsPage({ user }: { user: PublicUser }) {
         );
       }
 
+      if (canOwnAttendance) {
+        tasks.push(
+          (async () => {
+            const res = await fetchPendingWork();
+            if (res.ok) {
+              setIncompleteWork(res.tasks);
+              setCheckoutRequest(res.checkoutRequest);
+            }
+          })()
+        );
+      }
+
+      if (canApproveCheckout) {
+        tasks.push(
+          (async () => {
+            const res = await apiFetch<{ meta: { total: number } }>(
+              "/api/hrms/checkout-requests?status=pending&pageSize=1"
+            );
+            if (res.ok) {
+              setPendingCheckoutCount(
+                (res.data as unknown as { meta: { total: number } }).meta?.total ?? 0
+              );
+            }
+          })()
+        );
+      }
+
       if (canManageAttendance) {
         tasks.push(
           (async () => {
@@ -278,6 +311,7 @@ export function HrmsPage({ user }: { user: PublicUser }) {
     canOwnLeave,
     canManageAttendance,
     canApproveLeave,
+    canApproveCheckout,
     canViewHolidays,
     today,
   ]);
@@ -420,23 +454,29 @@ export function HrmsPage({ user }: { user: PublicUser }) {
     }
   }
 
+  async function openReasonDialog() {
+    const pending = await fetchPendingWork();
+    if (!pending.ok) {
+      toast.error(pending.error);
+      return false;
+    }
+    setIncompleteWork(pending.tasks);
+    setCheckoutRequest(pending.checkoutRequest);
+    if (pending.canCheckOut) return false;
+    setReasonOpen(true);
+    return true;
+  }
+
+  /**
+   * Check-out gate: no incomplete work → check out. Incomplete work → reason
+   * dialog / awaiting approval, unless today's request is already approved.
+   */
   async function handleCheckOut() {
     setCheckBusy(true);
     try {
-      const pending = await fetchPendingTaskResponses();
-      if (!pending.ok) {
-        toast.error(pending.error);
-        return;
-      }
-      if (pending.tasks.length > 0) {
-        setTaskGateOpen(true);
-        return;
-      }
+      const gated = await openReasonDialog();
+      if (gated) return;
       await runCheckOut();
-    } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : "Could not check pending tasks"
-      );
     } finally {
       setCheckBusy(false);
     }
@@ -455,14 +495,12 @@ export function HrmsPage({ user }: { user: PublicUser }) {
         },
       });
       if (!ok) {
-        const message = getErrorMessage(
-          data as Record<string, unknown>,
-          "Failed to check out"
-        );
-        toast.error(message);
-        if (/open task/i.test(message)) {
-          setTaskGateOpen(true);
+        const code = getErrorCode(data);
+        if (code === "CHECKOUT_REASON_REQUIRED" || code === "CHECKOUT_APPROVAL_PENDING") {
+          await openReasonDialog();
+          return;
         }
+        toast.error(getErrorMessage(data as Record<string, unknown>, "Failed to check out"));
         return;
       }
       toast.success("Checked out");
@@ -561,6 +599,9 @@ export function HrmsPage({ user }: { user: PublicUser }) {
     ...(canViewHolidays
       ? [{ id: "holidays" as const, label: "Office holidays" }]
       : []),
+    ...(canApproveCheckout
+      ? [{ id: "checkout" as const, label: "Checkout approvals" }]
+      : []),
   ];
 
   return (
@@ -642,6 +683,31 @@ export function HrmsPage({ user }: { user: PublicUser }) {
               ? " · Leave pending approval"
               : ""}
           </p>
+          {todayRecord?.checkInAt && !todayRecord.checkOutAt ? (
+            <p className="mt-1 text-xs">
+              {checkoutRequest?.status === "pending" ? (
+                <span className="font-medium text-amber-700 dark:text-amber-300">
+                  Checkout waiting for approval
+                </span>
+              ) : checkoutRequest?.status === "approved" && !checkoutRequest.consumedAt ? (
+                <span className="font-medium text-emerald-700 dark:text-emerald-300">
+                  Checkout approved — you can check out
+                </span>
+              ) : checkoutRequest?.status === "rejected" && incompleteWork.length > 0 ? (
+                <span className="font-medium text-destructive">
+                  Checkout request rejected
+                </span>
+              ) : incompleteWork.length > 0 ? (
+                <Link
+                  href="/tasks?mine=1&tab=pending"
+                  className="font-medium text-navy underline-offset-2 hover:underline"
+                >
+                  {incompleteWork.length} unfinished work item
+                  {incompleteWork.length === 1 ? "" : "s"}
+                </Link>
+              ) : null}
+            </p>
+          ) : null}
         </div>
         {canManageAttendance && counts ? (
           (
@@ -687,6 +753,9 @@ export function HrmsPage({ user }: { user: PublicUser }) {
             {s.label}
             {s.id === "leave" && canApproveLeave && pendingLeaveTotal > 0
               ? ` (${pendingLeaveTotal})`
+              : ""}
+            {s.id === "checkout" && pendingCheckoutCount > 0
+              ? ` (${pendingCheckoutCount})`
               : ""}
           </button>
         ))}
@@ -747,6 +816,13 @@ export function HrmsPage({ user }: { user: PublicUser }) {
             setRejectTarget(l);
           }}
           onCancel={(l) => setCancelTarget(l)}
+        />
+      ) : null}
+
+      {section === "checkout" && canApproveCheckout ? (
+        <CheckoutApprovalsSection
+          currentUserUnitId={user.unitId}
+          onPendingCountChange={setPendingCheckoutCount}
         />
       ) : null}
 
@@ -928,13 +1004,12 @@ export function HrmsPage({ user }: { user: PublicUser }) {
         </DialogContent>
       </Dialog>
 
-      <PendingTasksGateDialog
-        open={taskGateOpen}
-        onOpenChange={setTaskGateOpen}
-        reason="checkout"
-        onAllDone={() => {
-          void runCheckOut();
-        }}
+      <CheckoutReasonDialog
+        open={reasonOpen}
+        onOpenChange={setReasonOpen}
+        tasks={incompleteWork}
+        request={checkoutRequest}
+        onSubmitted={() => void loadCore()}
       />
     </section>
   );

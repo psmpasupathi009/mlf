@@ -21,7 +21,7 @@ function isClientPortalLoginUser(user: Pick<User, "roles"> | null): boolean {
 export async function getClientPortalLoginUser(
   clientUnitId: string
 ): Promise<User | null> {
-  const portalUser = await prisma.user.findUnique({
+  const portalUser = await prisma.user.findFirst({
     where: { clientUnitId },
   });
   if (!portalUser || !isClientPortalLoginUser(portalUser)) return null;

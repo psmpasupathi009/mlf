@@ -4,6 +4,7 @@ import { nextUnitId } from "@/lib/ids";
 import {
   importTasksSchema,
   officeTaskKindEnum,
+  officeTaskPriorityEnum,
 } from "@/lib/validations/tasks.schema";
 import { parseIstDateInput } from "@/lib/utils/ist";
 import { notifyUser, scheduleNotify } from "@/lib/notifications/notify";
@@ -46,6 +47,36 @@ export const POST = createImportHandler({
           continue;
         }
         kind = kindParsed.data;
+      }
+
+      let priority = "medium";
+      if (row.priority?.trim()) {
+        const p = officeTaskPriorityEnum.safeParse(row.priority.trim().toLowerCase());
+        if (!p.success) {
+          results.push({
+            row: rowNum,
+            unitId: null,
+            status: "error" as const,
+            message: `Invalid priority: ${row.priority} (low / medium / high)`,
+          });
+          continue;
+        }
+        priority = p.data;
+      }
+
+      let dueDate: Date | undefined;
+      if (row.dueDate?.trim()) {
+        const parsedDue = parseIstDateInput(row.dueDate.trim());
+        if (!parsedDue) {
+          results.push({
+            row: rowNum,
+            unitId: null,
+            status: "error" as const,
+            message: "Invalid dueDate (use YYYY-MM-DD)",
+          });
+          continue;
+        }
+        dueDate = parsedDue;
       }
 
       let assigneeId: string | undefined;
@@ -97,7 +128,11 @@ export const POST = createImportHandler({
             unitId,
             title: row.title,
             kind,
-            status: "open",
+            status: "pending",
+            priority,
+            description: row.description?.trim() || undefined,
+            startDate: workDate,
+            dueDate,
             workDate,
             assigneeUnitId,
             assigneeId,
@@ -112,13 +147,25 @@ export const POST = createImportHandler({
               userId: assigneeId!,
               userUnitId: assigneeUnitId!,
               type: "task_assigned",
-              title: `Task assigned: ${created.title}`,
-              body: null,
-              href: "/tasks",
+              title: `Work assigned: ${created.title}`,
+              body: created.description ?? null,
+              href: `/tasks?q=${encodeURIComponent(created.unitId)}&tab=all`,
               meta: { taskUnitId: created.unitId },
             });
           });
         }
+
+        await prisma.officeTaskProgress.create({
+          data: {
+            unitId: await nextUnitId("officeTaskProgress"),
+            taskUnitId: created.unitId,
+            actorId: user.id,
+            actorUnitId: user.unitId,
+            fromStatus: null,
+            toStatus: "pending",
+            remarks: "Assigned (CSV import)",
+          },
+        });
 
         results.push({
           row: rowNum,

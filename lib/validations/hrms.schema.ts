@@ -89,3 +89,37 @@ export const updateOfficeHolidaySchema = z
       });
     }
   });
+
+/** Employee reason for checking out with incomplete work. */
+export const createCheckoutRequestSchema = z.object({
+  whyIncomplete: z
+    .string()
+    .trim()
+    .min(3, "Say why the work is not complete")
+    .max(1000),
+  currentProgress: z
+    .string()
+    .trim()
+    .min(3, "Describe the current progress")
+    .max(1000),
+  expectedCompletion: z
+    .string()
+    .trim()
+    .min(2, "When do you expect to finish?")
+    .max(300),
+});
+
+export const decideCheckoutRequestSchema = z
+  .object({
+    decision: z.enum(["approved", "rejected"]),
+    rejectReason: z.string().trim().max(500).optional().or(z.literal("")),
+  })
+  .superRefine((d, ctx) => {
+    if (d.decision === "rejected" && (d.rejectReason?.trim().length ?? 0) < 3) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Enter at least 3 characters for the reject reason",
+        path: ["rejectReason"],
+      });
+    }
+  });

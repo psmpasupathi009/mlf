@@ -119,7 +119,10 @@ model User {
   address           String?
   photoKey          String?
   /// When roles include client — links this login to Client.unitId (CLI-#####).
-  clientUnitId      String?        @unique
+  /// Not @unique: MongoDB unique indexes treat every staff row's missing value
+  /// as a duplicate null. One portal login per client is enforced in
+  /// features/clients/server/portal-login.ts.
+  clientUnitId      String?
   /// Ordered preferred courts; [0] = primary default for new cases.
   /// Shape: { state, district, city, courtName }[]
   defaultCourts     Json?
@@ -133,6 +136,7 @@ model User {
   updatedAt         DateTime       @updatedAt
 
   @@index([name])
+  @@index([clientUnitId])
 }
 
 model OtpSession {
@@ -488,8 +492,13 @@ model OfficeTask {
   title        String
   /// allotment | finishing | ca_section | bundle_check | numbering | general
   kind         String    @default("general")
-  /// open | done | cancelled
-  status       String    @default("open")
+  /// pending | in_progress | on_hold | completed | cancelled
+  status       String    @default("pending")
+  description  String?
+  /// low | medium | high
+  priority     String?   @default("medium")
+  startDate    DateTime?
+  instructions String?
   dueDate      DateTime?
   /// Work date for morning allotment / evening finishing (IST day)
   workDate     DateTime?
@@ -509,6 +518,50 @@ model OfficeTask {
   @@index([status])
   @@index([assigneeId])
   @@index([caseUnitId])
+  @@index([createdById])
+}
+
+/// Status / progress history for a work allotment (one row per update).
+model OfficeTaskProgress {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  unitId       String   @unique
+  taskUnitId   String
+  actorId      String   @db.ObjectId
+  actorUnitId  String
+  fromStatus   String?
+  toStatus     String
+  progressNote String?
+  remarks      String?
+  createdAt    DateTime @default(now())
+
+  @@index([taskUnitId, createdAt])
+}
+
+/// Employee asks to check out while work is still incomplete; admin decides.
+model CheckoutRequest {
+  id                 String    @id @default(auto()) @map("_id") @db.ObjectId
+  unitId             String    @unique
+  userId             String    @db.ObjectId
+  userUnitId         String
+  /// IST calendar day, YYYY-MM-DD.
+  date               String
+  whyIncomplete      String
+  currentProgress    String
+  expectedCompletion String
+  taskUnitIds        String[]
+  /// pending | approved | rejected (one pending per user/day — enforced in API)
+  status             String    @default("pending")
+  approvedById       String?   @db.ObjectId
+  approvedByUnitId   String?
+  decidedAt          DateTime?
+  rejectReason       String?
+  /// Set when an approved request is used for the day's check-out.
+  consumedAt         DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([userId, date])
+  @@index([status, date])
 }
 
 model Attendance {

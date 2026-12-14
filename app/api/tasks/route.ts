@@ -1,126 +1,54 @@
-import type { Prisma } from "@prisma/client";
+import type { OfficeTask, Prisma } from "@prisma/client";
 import { apiHandler, jsonFail, jsonOk, jsonOkList, parsePagination } from "@/lib/api/response";
 import { requirePerm } from "@/lib/api/guard";
 import { prisma } from "@/lib/db/prisma";
 import { nextUnitId } from "@/lib/ids";
 import { writeAudit, pickAuditFields } from "@/lib/audit";
 import { createOfficeTaskSchema } from "@/lib/validations/tasks.schema";
-import { toOfficeTaskSummary } from "@/features/tasks/server/serialize";
-import { containsInsensitive } from "@/lib/db/search";
+import { enrichTasks } from "@/features/tasks/server/enrich";
+import { buildTaskListWhere } from "@/features/tasks/server/list-where";
 import { istDateKey, istDayBounds } from "@/lib/utils/ist";
 import { notifyUser, scheduleNotify } from "@/lib/notifications/notify";
 import { isStaffUser } from "@/lib/auth/client-portal";
 
-async function resolveAssignee(assigneeUnitId: string | undefined | null) {
-  if (!assigneeUnitId) return { assigneeUnitId: undefined as string | undefined, assigneeId: undefined as string | undefined };
-  const person = await prisma.user.findUnique({
-    where: { unitId: assigneeUnitId },
-    select: { id: true, unitId: true, name: true },
-  });
-  if (!person) return null;
-  return { assigneeUnitId: person.unitId, assigneeId: person.id, name: person.name };
-}
+const TASK_CREATE_AUDIT_KEYS = [
+  "title",
+  "description",
+  "priority",
+  "kind",
+  "status",
+  "startDate",
+  "dueDate",
+  "workDate",
+  "assigneeUnitId",
+  "caseUnitId",
+  "instructions",
+  "notes",
+] as const;
 
-async function enrichTasks(rows: Awaited<ReturnType<typeof prisma.officeTask.findMany>>) {
-  const assigneeUnitIds = [
-    ...new Set(rows.map((r) => r.assigneeUnitId).filter(Boolean) as string[]),
-  ];
-  const caseUnitIds = [
-    ...new Set(rows.map((r) => r.caseUnitId).filter(Boolean) as string[]),
-  ];
-
-  const [assignees, cases] = await Promise.all([
-    assigneeUnitIds.length
-      ? prisma.user.findMany({
-          where: { unitId: { in: assigneeUnitIds } },
-          select: { unitId: true, name: true },
-        })
-      : Promise.resolve([]),
-    caseUnitIds.length
-      ? prisma.case.findMany({
-          where: { unitId: { in: caseUnitIds } },
-          select: { unitId: true, caseNumber: true },
-        })
-      : Promise.resolve([]),
-  ]);
-
-  const nameMap = new Map(assignees.map((a) => [a.unitId, a.name]));
-  const caseMap = new Map(cases.map((c) => [c.unitId, c.caseNumber]));
-
-  return rows.map((r) =>
-    toOfficeTaskSummary(r, {
-      assigneeName: r.assigneeUnitId
-        ? nameMap.get(r.assigneeUnitId) ?? null
-        : null,
-      caseNumber: r.caseUnitId ? caseMap.get(r.caseUnitId) ?? null : null,
-    })
-  );
-}
-
+/**
+ * GET /api/tasks — company-wide work list for anyone with tasks.view.
+ * Query: tab=all|pending|completed, status, kind, workDate, assigneeUnitId,
+ * createdByUnitId, mine=1, priority, due=overdue|today, from/to, q.
+ */
 export const GET = apiHandler(async (request) => {
   const { user, response } = await requirePerm(request, "tasks", "view");
   if (!user) return response;
 
   const { searchParams } = new URL(request.url);
   const { page, pageSize, skip } = parsePagination(searchParams);
-  const q = searchParams.get("q")?.trim() ?? "";
-  const status = searchParams.get("status")?.trim();
-  const kind = searchParams.get("kind")?.trim();
-  const workDate = searchParams.get("workDate")?.trim();
-  const assigneeUnitId = searchParams.get("assigneeUnitId")?.trim();
-  const due = searchParams.get("due")?.trim();
+  const where = await buildTaskListWhere(searchParams, user);
 
-  const todayKey = istDateKey();
-  const { start: todayStart, end: todayEnd } = istDayBounds(todayKey);
-  const and: Prisma.OfficeTaskWhereInput[] = [];
-  if (due === "overdue") {
-    and.push({
-      OR: [
-        { dueDate: { lt: todayStart } },
-        { AND: [{ dueDate: null }, { workDate: { lt: todayStart } }] },
-      ],
-    });
-  } else if (due === "today") {
-    and.push({
-      OR: [
-        { dueDate: { gte: todayStart, lte: todayEnd } },
-        { workDate: { gte: todayStart, lte: todayEnd } },
-      ],
-    });
-  }
-  if (q) {
-    and.push({
-      OR: [
-        { title: containsInsensitive(q) },
-        { notes: containsInsensitive(q) },
-        { finishNote: containsInsensitive(q) },
-        { unitId: containsInsensitive(q) },
-        { caseUnitId: containsInsensitive(q) },
-        { assigneeUnitId: containsInsensitive(q) },
-      ],
-    });
-  }
-
-  const where: Prisma.OfficeTaskWhereInput = {
-    ...(status ? { status } : due ? { status: "open" } : {}),
-    ...(kind ? { kind } : {}),
-    ...(assigneeUnitId ? { assigneeUnitId } : {}),
-    ...(workDate && !due
-      ? (() => {
-          const { start, end } = istDayBounds(workDate);
-          return { workDate: { gte: start, lte: end } };
-        })()
-      : {}),
-    ...(and.length ? { AND: and } : {}),
-  };
+  const sort = searchParams.get("sort")?.trim();
+  const orderBy: Prisma.OfficeTaskOrderByWithRelationInput[] =
+    sort === "due"
+      ? [{ dueDate: "asc" }, { createdAt: "desc" }]
+      : sort === "completed"
+        ? [{ completedAt: "desc" }, { updatedAt: "desc" }]
+        : [{ createdAt: "desc" }];
 
   const [rows, total] = await Promise.all([
-    prisma.officeTask.findMany({
-      where,
-      orderBy: [{ workDate: "desc" }, { createdAt: "desc" }],
-      skip,
-      take: pageSize,
-    }),
+    prisma.officeTask.findMany({ where, orderBy, skip, take: pageSize }),
     prisma.officeTask.count({ where }),
   ]);
 
@@ -153,121 +81,77 @@ export const POST = apiHandler(async (request) => {
     caseUnitId = caseItem.unitId;
   }
 
-  const status = input.status ?? "open";
-  const assignToAllStaff = Boolean(input.assignToAllStaff);
-  const defaultWorkDate =
-    input.workDate ??
-    (status === "open" ? istDayBounds(istDateKey()).start : undefined);
+  // New work starts pending; only editors may create already-closed rows.
+  const status = input.status ?? "pending";
+  const todayStart = istDayBounds(istDateKey()).start;
+  const startDate = input.startDate ?? todayStart;
+  const workDate = input.workDate ?? startDate;
 
-  type ResolvedAssignee = {
-    assigneeUnitId: string;
-    assigneeId: string;
-    name?: string | null;
-  };
+  type Target = { assigneeUnitId: string; assigneeId: string };
+  let targets: Target[] = [];
 
-  let targets: ResolvedAssignee[] = [];
-
-  if (assignToAllStaff) {
+  if (input.assignToAllStaff) {
     const staff = await prisma.user.findMany({
-      where: {
-        isActive: true,
-        NOT: { roles: { equals: ["client"] } },
-      },
-      select: { id: true, unitId: true, name: true, roles: true },
+      where: { isActive: true, NOT: { roles: { equals: ["client"] } } },
+      select: { id: true, unitId: true, roles: true },
       orderBy: { name: "asc" },
     });
-    const officeStaff = staff.filter((p) => isStaffUser(p.roles));
-    if (officeStaff.length === 0) {
+    targets = staff
+      .filter((p) => isStaffUser(p.roles))
+      .map((p) => ({ assigneeUnitId: p.unitId, assigneeId: p.id }));
+    if (targets.length === 0) {
       return jsonFail("VALIDATION", "No active staff to assign", 400);
     }
-    targets = officeStaff.map((p) => ({
-      assigneeUnitId: p.unitId,
-      assigneeId: p.id,
-      name: p.name,
-    }));
-  } else {
-    const assignee = await resolveAssignee(input.assigneeUnitId || null);
-    if (input.assigneeUnitId && !assignee) {
+  } else if (input.assigneeUnitId) {
+    const person = await prisma.user.findUnique({
+      where: { unitId: input.assigneeUnitId },
+      select: { id: true, unitId: true, isActive: true, roles: true },
+    });
+    if (!person || !person.isActive || !isStaffUser(person.roles)) {
       return jsonFail("VALIDATION", "Assignee not found", 400);
     }
-    if (assignee?.assigneeUnitId && assignee.assigneeId) {
-      targets = [
-        {
-          assigneeUnitId: assignee.assigneeUnitId,
-          assigneeId: assignee.assigneeId,
-          name: assignee.name,
-        },
-      ];
-    } else {
-      targets = [];
-    }
+    targets = [{ assigneeUnitId: person.unitId, assigneeId: person.id }];
+  } else {
+    return jsonFail("VALIDATION", "Pick an employee to assign this work to", 400);
   }
 
-  // Unassigned single create (no assignToAllStaff)
-  if (!assignToAllStaff && targets.length === 0) {
-    const unitId = await nextUnitId("officeTask");
-    const created = await prisma.officeTask.create({
-      data: {
-        unitId,
-        title: input.title,
-        kind: input.kind ?? "general",
-        status,
-        dueDate: input.dueDate ?? undefined,
-        workDate: defaultWorkDate,
-        caseUnitId,
-        notes: input.notes || undefined,
-        finishNote: input.finishNote || undefined,
-        completedAt: status === "done" ? new Date() : undefined,
-        createdById: user.id,
-      },
-    });
-
-    await writeAudit({
-      actorUnitId: user.unitId,
-      action: "task.create",
-      entity: "OfficeTask",
-      entityUnitId: created.unitId,
-      meta: {
-        after: pickAuditFields(created as Record<string, unknown>, [
-          "title",
-          "kind",
-          "status",
-          "dueDate",
-          "workDate",
-          "assigneeUnitId",
-          "caseUnitId",
-          "notes",
-          "finishNote",
-        ] as const),
-      },
-    });
-
-    const [summary] = await enrichTasks([created]);
-    return jsonOk({ task: summary, tasks: [summary], createdCount: 1 }, 201);
-  }
-
-  const createdRows: Awaited<ReturnType<typeof prisma.officeTask.create>>[] =
-    [];
+  const createdRows: OfficeTask[] = [];
   for (const target of targets) {
     const unitId = await nextUnitId("officeTask");
     const created = await prisma.officeTask.create({
       data: {
         unitId,
         title: input.title,
+        description: input.description || undefined,
+        instructions: input.instructions || undefined,
+        priority: input.priority ?? "medium",
         kind: input.kind ?? "general",
         status,
+        startDate,
         dueDate: input.dueDate ?? undefined,
-        workDate: defaultWorkDate,
+        workDate,
         assigneeUnitId: target.assigneeUnitId,
         assigneeId: target.assigneeId,
         caseUnitId,
         notes: input.notes || undefined,
         finishNote: input.finishNote || undefined,
-        completedAt: status === "done" ? new Date() : undefined,
+        completedAt: status === "completed" ? new Date() : undefined,
         createdById: user.id,
       },
     });
     createdRows.push(created);
+
+    await prisma.officeTaskProgress.create({
+      data: {
+        unitId: await nextUnitId("officeTaskProgress"),
+        taskUnitId: created.unitId,
+        actorId: user.id,
+        actorUnitId: user.unitId,
+        fromStatus: null,
+        toStatus: status,
+        remarks: "Assigned",
+      },
+    });
 
     await writeAudit({
       actorUnitId: user.unitId,
@@ -275,18 +159,11 @@ export const POST = apiHandler(async (request) => {
       entity: "OfficeTask",
       entityUnitId: created.unitId,
       meta: {
-        after: pickAuditFields(created as Record<string, unknown>, [
-          "title",
-          "kind",
-          "status",
-          "dueDate",
-          "workDate",
-          "assigneeUnitId",
-          "caseUnitId",
-          "notes",
-          "finishNote",
-        ] as const),
-        ...(assignToAllStaff ? { assignToAllStaff: true } : {}),
+        after: pickAuditFields(
+          created as Record<string, unknown>,
+          TASK_CREATE_AUDIT_KEYS
+        ),
+        ...(input.assignToAllStaff ? { assignToAllStaff: true } : {}),
       },
     });
 
@@ -296,40 +173,18 @@ export const POST = apiHandler(async (request) => {
           userId: target.assigneeId,
           userUnitId: target.assigneeUnitId,
           type: "task_assigned",
-          title: `Task assigned: ${created.title}`,
-          body: created.notes ?? null,
-          href: `/tasks?q=${encodeURIComponent(created.unitId)}&status=all`,
+          title: `Work assigned: ${created.title}`,
+          body: created.description ?? created.notes ?? null,
+          href: `/tasks?q=${encodeURIComponent(created.unitId)}&tab=all`,
           meta: { taskUnitId: created.unitId },
         });
       });
     }
   }
 
-  if (status === "done" && createdRows[0]?.createdById) {
-    scheduleNotify(async () => {
-      const creator = await prisma.user.findUnique({
-        where: { id: createdRows[0]!.createdById! },
-        select: { id: true, unitId: true },
-      });
-      if (!creator || creator.id === user.id) return;
-      await notifyUser({
-        userId: creator.id,
-        userUnitId: creator.unitId,
-        type: "task_done",
-        title: `Task done: ${createdRows[0]!.title}`,
-        href: `/tasks?q=${encodeURIComponent(createdRows[0]!.unitId)}&status=all`,
-        meta: { taskUnitId: createdRows[0]!.unitId },
-      });
-    });
-  }
-
   const summaries = await enrichTasks(createdRows);
   return jsonOk(
-    {
-      task: summaries[0],
-      tasks: summaries,
-      createdCount: summaries.length,
-    },
+    { task: summaries[0], tasks: summaries, createdCount: summaries.length },
     201
   );
 });

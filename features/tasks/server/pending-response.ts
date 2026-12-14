@@ -1,21 +1,34 @@
+import type { Prisma } from "@prisma/client";
+import { taskDateEmpty } from "@/features/tasks/server/date-where";
 import { prisma } from "@/lib/db/prisma";
 import { istDateKey, istDayBounds } from "@/lib/utils/ist";
-import { toOfficeTaskSummary } from "@/features/tasks/server/serialize";
 import type { OfficeTaskSummary } from "@/features/tasks/server/serialize";
+import { enrichTasks } from "@/features/tasks/server/enrich";
+import { OPEN_TASK_STATUSES } from "@/features/tasks/lib/status";
 
-/** Open tasks due/worked today or overdue — must be answered before logout / check-out. */
-function pendingWhere(assigneeUnitId: string, dateKey: string) {
+/** Legacy `open` rows still count until the status migration has run. */
+const INCOMPLETE_STATUSES = [...OPEN_TASK_STATUSES, "open"];
+
+/**
+ * Incomplete work for the checkout gate: assigned to this employee, status
+ * pending / in_progress / on_hold, and due or worked today or earlier (IST).
+ * Cancelled and completed work never blocks.
+ */
+export function incompleteWorkWhere(
+  assigneeUnitId: string,
+  dateKey: string
+): Prisma.OfficeTaskWhereInput {
   const { start, end } = istDayBounds(dateKey);
   return {
-    status: "open" as const,
+    status: { in: INCOMPLETE_STATUSES },
     assigneeUnitId,
     OR: [
       { workDate: { lte: end } },
       { dueDate: { lte: end } },
       {
         AND: [
-          { workDate: null },
-          { dueDate: null },
+          taskDateEmpty("workDate"),
+          taskDateEmpty("dueDate"),
           { createdAt: { gte: start, lte: end } },
         ],
       },
@@ -23,27 +36,23 @@ function pendingWhere(assigneeUnitId: string, dateKey: string) {
   };
 }
 
-/**
- * Open tasks for this assignee due/worked today or still overdue (IST).
- * Must be answered with a finish note before logout / check-out.
- */
-export async function findPendingEveningTasks(
+/** Today's (and overdue) incomplete work for this assignee. */
+export async function findIncompleteWork(
   assigneeUnitId: string,
   dateKey: string = istDateKey()
 ): Promise<OfficeTaskSummary[]> {
   const rows = await prisma.officeTask.findMany({
-    where: pendingWhere(assigneeUnitId, dateKey),
-    orderBy: [{ workDate: "asc" }, { createdAt: "asc" }],
+    where: incompleteWorkWhere(assigneeUnitId, dateKey),
+    orderBy: [{ dueDate: "asc" }, { workDate: "asc" }, { createdAt: "asc" }],
   });
-
-  return rows.map((r) => toOfficeTaskSummary(r));
+  return enrichTasks(rows);
 }
 
-export async function countPendingEveningTasks(
+export async function countIncompleteWork(
   assigneeUnitId: string,
   dateKey: string = istDateKey()
 ): Promise<number> {
   return prisma.officeTask.count({
-    where: pendingWhere(assigneeUnitId, dateKey),
+    where: incompleteWorkWhere(assigneeUnitId, dateKey),
   });
 }

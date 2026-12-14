@@ -88,7 +88,7 @@ async function notifyClientHearingReminder(input: {
   hearingDateIst: string;
   courtName: string;
 }) {
-  const portalUser = await prisma.user.findUnique({
+  const portalUser = await prisma.user.findFirst({
     where: { clientUnitId: input.clientUnitId },
     select: { id: true, unitId: true, roles: true, isActive: true },
   });

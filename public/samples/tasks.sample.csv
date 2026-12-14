@@ -1,3 +1,3 @@
-title,workDate,assigneeUnitId,caseUnitId,kind
-File vakalat,2024-07-10,EMP-00001,CAS-00001,allotment
-Call client for docs,2024-07-10,,,allotment
+title,workDate,assigneeUnitId,caseUnitId,kind,priority,dueDate,description
+File vakalat,2024-07-10,EMP-00001,CAS-00001,allotment,high,2024-07-11,Collect signed vakalat and file at registry
+Call client for docs,2024-07-10,,,allotment,medium,,

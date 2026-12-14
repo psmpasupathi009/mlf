@@ -747,7 +747,7 @@ export function DiaryPage({ user }: { user: PublicUser }) {
                 <CheckSquare className="size-4 text-navy" />
                 <h2 className="text-base font-semibold text-navy">Tasks</h2>
                 <span className="text-xs text-muted-foreground">
-                  {filteredTasks.length} open
+                  {filteredTasks.length} unfinished
                 </span>
               </div>
               <ul className="space-y-3">

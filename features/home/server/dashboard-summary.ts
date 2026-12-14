@@ -15,6 +15,10 @@ import {
   PRE_NUMBER_STATUSES,
 } from "@/config/company/case-pipeline";
 import { effectiveHearingAdvocate } from "@/lib/hearings/court-key";
+import { taskOverdueWhere } from "@/features/tasks/server/date-where";
+
+/** Unfinished work statuses (+ legacy `open` until migrated). */
+const OPEN_STATUS_FILTER = ["pending", "in_progress", "on_hold", "open"];
 
 function toTen(mobile: string): string {
   const d = mobile.replace(/\D/g, "");
@@ -78,6 +82,7 @@ export async function buildDashboardSummary(
     canHrmsView,
     canApproveLeave,
     canManageAttendance,
+    canApproveCheckout,
   ] = await Promise.all([
     can("cases", "view"),
     can("clients", "view"),
@@ -88,6 +93,7 @@ export async function buildDashboardSummary(
     can("hrms", "view"),
     can("hrms", "approve_leave"),
     can("hrms", "manage_attendance"),
+    can("tasks", "approve_checkout"),
   ]);
 
   type CasesResult = {
@@ -515,7 +521,7 @@ export async function buildDashboardSummary(
         const [dueToday, overdue] = await Promise.all([
           prisma.officeTask.count({
             where: {
-              status: "open",
+              status: { in: OPEN_STATUS_FILTER },
               ...assigneeScope,
               OR: [
                 { dueDate: { gte: todayStart, lte: todayEnd } },
@@ -525,18 +531,50 @@ export async function buildDashboardSummary(
           }),
           prisma.officeTask.count({
             where: {
-              status: "open",
+              status: { in: OPEN_STATUS_FILTER },
               ...assigneeScope,
-              OR: [
-                { dueDate: { lt: todayStart } },
-                {
-                  AND: [{ dueDate: null }, { workDate: { lt: todayStart } }],
-                },
-              ],
+              ...taskOverdueWhere(todayStart),
             },
           }),
         ]);
-        return { tasksDueToday: dueToday, tasksOverdue: overdue };
+        const [byStatus, pendingCheckouts] = await Promise.all([
+          prisma.officeTask.groupBy({
+            by: ["status"],
+            where: assigneeScope,
+            _count: { _all: true },
+          }),
+          canApproveCheckout
+            ? prisma.checkoutRequest.count({
+                where: { status: "pending", date: todayKey },
+              })
+            : Promise.resolve(0),
+        ]);
+        const countOf = (...statuses: string[]) =>
+          byStatus
+            .filter((g) => statuses.includes(g.status))
+            .reduce((n, g) => n + g._count._all, 0);
+        return {
+          tasksDueToday: dueToday,
+          tasksOverdue: overdue,
+          pendingCheckouts,
+          work: {
+            scope: isOfficeAdmin ? "office" : "mine",
+            totalAssigned: countOf(
+              "pending",
+              "open",
+              "in_progress",
+              "on_hold",
+              "completed",
+              "done"
+            ),
+            pending: countOf("pending", "open"),
+            inProgress: countOf("in_progress"),
+            onHold: countOf("on_hold"),
+            completed: countOf("completed", "done"),
+            overdue,
+            pendingCheckoutApprovals: canApproveCheckout ? pendingCheckouts : null,
+          },
+        };
       })()
     : Promise.resolve(null);
 
@@ -686,9 +724,12 @@ export async function buildDashboardSummary(
     unassignedAppointments = appointmentsResult.unassignedAppointments;
     summary.appointments = appointmentsResult.payload;
   }
+  let pendingCheckouts = 0;
   if (tasksResult) {
     tasksDueToday = tasksResult.tasksDueToday;
     tasksOverdue = tasksResult.tasksOverdue;
+    pendingCheckouts = tasksResult.pendingCheckouts;
+    summary.work = tasksResult.work;
   }
   if (hrmsResult) {
     pendingLeave = hrmsResult.pendingLeave;
@@ -697,20 +738,29 @@ export async function buildDashboardSummary(
   if (adminBoardResult) summary.adminBoard = adminBoardResult;
 
   const attention: AttentionItem[] = [];
+  if (pendingCheckouts > 0) {
+    attention.push({
+      label: "Checkout approvals waiting",
+      value: String(pendingCheckouts),
+      href: "/hrms?section=checkout",
+      cta: "Review",
+      tone: "warning",
+    });
+  }
   if (tasksOverdue > 0) {
     attention.push({
-      label: "Overdue tasks",
+      label: "Overdue work",
       value: String(tasksOverdue),
-      href: "/tasks?due=overdue&status=open",
+      href: "/tasks?due=overdue&tab=pending",
       cta: "Open",
       tone: "danger",
     });
   }
   if (tasksDueToday > 0) {
     attention.push({
-      label: "Tasks due today",
+      label: "Work due today",
       value: String(tasksDueToday),
-      href: "/tasks?due=today&status=open",
+      href: "/tasks?due=today&tab=pending",
       cta: "Open",
       tone: "warning",
     });

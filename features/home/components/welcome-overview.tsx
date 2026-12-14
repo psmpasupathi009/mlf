@@ -20,6 +20,7 @@ import { WelcomeStatsSection } from "@/features/home/components/welcome-stats-se
 import { WelcomeTimelineSection } from "@/features/home/components/welcome-timeline-section";
 import { WelcomeOfficePresence } from "@/features/home/components/welcome-office-presence";
 import { WelcomePersonalAttendance } from "@/features/home/components/welcome-personal-attendance";
+import { WelcomeWorkSummary } from "@/features/home/components/welcome-work-summary";
 import {
   type AttentionItem,
   type DashboardSummary,
@@ -472,6 +473,10 @@ export function WelcomeOverview({
           officePresence={officePresence}
           officeHoliday={summary?.adminBoard?.officeHoliday}
         />
+      ) : null}
+
+      {moduleOn("tasks") && can("tasks.view") && summary?.work ? (
+        <WelcomeWorkSummary work={summary.work} />
       ) : null}
 
       {moduleOn("hrms") && can("hrms.own_attendance") && summary?.hrms ? (
