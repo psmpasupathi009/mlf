@@ -107,8 +107,24 @@ export async function buildTaskListWhere(
   }
 
   if (q) {
+    // Employee name search: tasks store only ids, so find matching people first
+    // (both the person doing the work and the person who assigned it).
+    const people =
+      q.length >= 2
+        ? await prisma.user.findMany({
+            where: { name: containsInsensitive(q) },
+            select: { id: true, unitId: true },
+            take: 50,
+          })
+        : [];
     and.push({
       OR: [
+        ...(people.length
+          ? [
+              { assigneeUnitId: { in: people.map((p) => p.unitId) } },
+              { createdById: { in: people.map((p) => p.id) } },
+            ]
+          : []),
         { title: containsInsensitive(q) },
         { description: containsInsensitive(q) },
         { notes: containsInsensitive(q) },

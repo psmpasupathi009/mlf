@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { Download, Eye, MoreHorizontal, Pencil, Plus, X } from "lucide-react";
 import { PageHeader } from "@/shared/components/data/page-header";
@@ -41,6 +41,7 @@ import type { OfficeTaskSummary } from "@/features/tasks/server/serialize";
 import { TaskFormDialog } from "@/features/tasks/components/task-form-dialog";
 import { TaskDetailDialog } from "@/features/tasks/components/task-detail-dialog";
 import { TaskReports } from "@/features/tasks/components/task-reports";
+import { MyWorkCard } from "@/features/tasks/components/my-work-card";
 import {
   TaskPriorityBadge,
   TaskStatusBadge,
@@ -61,7 +62,6 @@ type ListResponse = {
 
 type Tab = "all" | "pending" | "completed" | "reports";
 type PendingStatus = "any" | "pending" | "in_progress" | "on_hold";
-type Scope = "everyone" | "mine" | "assigned_by_me";
 
 const PAGE_SIZE = 25;
 
@@ -92,9 +92,23 @@ export function TasksPage({ user }: { user: PublicUser }) {
       ? urlStatus
       : "any"
   );
-  const [scope, setScope] = useState<Scope>(
-    searchParams.get("mine") === "1" ? "mine" : "everyone"
-  );
+  const router = useRouter();
+  const pathname = usePathname();
+  /**
+   * The page always lists all assigned work. Only the check-out "Update work"
+   * link (/tasks?mine=1&tab=pending) narrows it to your own work.
+   */
+  const [onlyMine, setOnlyMine] = useState(searchParams.get("mine") === "1");
+  /** Bumped after each list load so "Your work" stays in step. */
+  const [myWorkKey, setMyWorkKey] = useState(0);
+
+  function showAllWork() {
+    setOnlyMine(false);
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("mine");
+    const qs = params.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  }
   const [priority, setPriority] = useState<string>("any");
   const [kind, setKind] = useState<string>("any");
   const [due, setDue] = useState<"overdue" | "today" | null>(() => {
@@ -118,20 +132,19 @@ export function TasksPage({ user }: { user: PublicUser }) {
     const params = new URLSearchParams();
     if (tab === "pending" || tab === "completed") params.set("tab", tab);
     if (tab === "pending" && pendingStatus !== "any") params.set("status", pendingStatus);
-    if (scope === "mine") params.set("mine", "1");
-    if (scope === "assigned_by_me") params.set("createdByUnitId", user.unitId);
+    if (onlyMine) params.set("mine", "1");
     if (priority !== "any") params.set("priority", priority);
     if (kind !== "any") params.set("kind", kind);
     if (due) params.set("due", due);
     if (debouncedSearch) params.set("q", debouncedSearch);
     params.set("sort", tab === "completed" ? "completed" : tab === "pending" ? "due" : "created");
     return params;
-  }, [tab, pendingStatus, scope, priority, kind, due, debouncedSearch, user.unitId]);
+  }, [tab, pendingStatus, onlyMine, priority, kind, due, debouncedSearch]);
 
   // Reset to page 1 whenever filters change.
   useEffect(() => {
     queueMicrotask(() => setPage(1));
-  }, [tab, pendingStatus, scope, priority, kind, due, debouncedSearch]);
+  }, [tab, pendingStatus, onlyMine, priority, kind, due, debouncedSearch]);
 
   const load = useCallback(async () => {
     if (tab === "reports") return;
@@ -148,6 +161,7 @@ export function TasksPage({ user }: { user: PublicUser }) {
     const body = data as unknown as ListResponse;
     setRows(body.data ?? []);
     setTotal(body.meta?.total ?? 0);
+    setMyWorkKey((k) => k + 1);
   }, [buildParams, page, tab]);
 
   useEffect(() => {
@@ -295,30 +309,40 @@ export function TasksPage({ user }: { user: PublicUser }) {
         <TaskReports />
       ) : (
         <>
+          {!onlyMine ? (
+            <MyWorkCard
+              refreshKey={myWorkKey}
+              onOpen={setViewing}
+              onShowAll={() => {
+                setOnlyMine(true);
+                setTab("pending");
+              }}
+            />
+          ) : null}
+          {onlyMine ? (
+            <p className="flex flex-wrap items-center gap-2 rounded-lg bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
+              Showing only your work
+              <span aria-hidden>·</span>
+              <button
+                type="button"
+                onClick={showAllWork}
+                className="font-medium text-navy underline-offset-2 hover:underline"
+              >
+                Show all work
+              </button>
+            </p>
+          ) : null}
           <DataToolbar
             search={
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search title, ID, case, employee ID…"
+                placeholder="Search title, case, employee name or ID…"
                 className="w-full"
               />
             }
             filters={
               <div className="flex flex-wrap items-center gap-2">
-                <FilterChipGroup
-                  aria-label="Whose work"
-                  size="sm"
-                  value={scope}
-                  onChange={setScope}
-                  options={[
-                    { id: "everyone", label: "Everyone" },
-                    { id: "mine", label: "Assigned to me" },
-                    ...(canCreate
-                      ? [{ id: "assigned_by_me" as const, label: "Assigned by me" }]
-                      : []),
-                  ]}
-                />
                 {tab === "pending" ? (
                   <Select
                     value={pendingStatus}
