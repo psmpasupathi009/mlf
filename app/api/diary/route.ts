@@ -28,13 +28,13 @@ export const GET = apiHandler(async (request) => {
 
   const [canCases, canAppointments, canTasks] = await Promise.all([
     isModuleEnabled("cases")
-      ? hasPermission(user.id, "cases", "view")
+      ? hasPermission(user, "cases", "view")
       : Promise.resolve(false),
     isModuleEnabled("appointments")
-      ? hasPermission(user.id, "appointments", "view")
+      ? hasPermission(user, "appointments", "view")
       : Promise.resolve(false),
     isModuleEnabled("tasks")
-      ? hasPermission(user.id, "tasks", "view")
+      ? hasPermission(user, "tasks", "view")
       : Promise.resolve(false),
   ]);
 

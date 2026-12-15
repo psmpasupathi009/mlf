@@ -29,8 +29,8 @@ export const POST = apiHandler(async (request, context) => {
     return jsonFail("FORBIDDEN", "You don’t have access. Ask admin.", 403);
   }
 
-  const canEditApt = await hasPermission(user.id, "appointments", "edit");
-  const canCreateCase = await hasPermission(user.id, "cases", "create");
+  const canEditApt = await hasPermission(user, "appointments", "edit");
+  const canCreateCase = await hasPermission(user, "cases", "create");
   if (!canEditApt && !canCreateCase) {
     return jsonFail("FORBIDDEN", "You don’t have access. Ask admin.", 403);
   }

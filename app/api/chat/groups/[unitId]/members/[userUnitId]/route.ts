@@ -57,19 +57,21 @@ export const DELETE = apiHandler(async (request, context) => {
     });
   }
 
-  await postSystemMessage(
-    res.thread,
-    leaving
-      ? `${found.name} left`
-      : `${displayName(user)} removed ${found.name}`
-  );
-  await writeAudit({
-    actorUnitId: user.unitId,
-    action: leaving ? "chat_group.leave" : "chat_group.remove_member",
-    entity: "ChatThread",
-    entityUnitId: res.thread.unitId,
-    meta: { memberUnitId: userUnitId },
-  });
+  await Promise.all([
+    postSystemMessage(
+      res.thread,
+      leaving
+        ? `${found.name} left`
+        : `${displayName(user)} removed ${found.name}`
+    ),
+    writeAudit({
+      actorUnitId: user.unitId,
+      action: leaving ? "chat_group.leave" : "chat_group.remove_member",
+      entity: "ChatThread",
+      entityUnitId: res.thread.unitId,
+      meta: { memberUnitId: userUnitId },
+    }),
+  ]);
 
   if (leaving) return jsonOk({ left: true });
   return jsonOk({ thread: await buildThreadDetail(user, res.member) });
@@ -104,19 +106,21 @@ export const PATCH = apiHandler(async (request, context) => {
       where: { id: found.target.id },
       data: { role },
     });
-    await postSystemMessage(
-      res.thread,
-      role === "admin"
-        ? `${displayName(user)} made ${found.name} a group admin`
-        : `${found.name} is no longer a group admin`
-    );
-    await writeAudit({
-      actorUnitId: user.unitId,
-      action: "chat_group.role",
-      entity: "ChatThread",
-      entityUnitId: res.thread.unitId,
-      meta: { memberUnitId: userUnitId, role },
-    });
+    await Promise.all([
+      postSystemMessage(
+        res.thread,
+        role === "admin"
+          ? `${displayName(user)} made ${found.name} a group admin`
+          : `${found.name} is no longer a group admin`
+      ),
+      writeAudit({
+        actorUnitId: user.unitId,
+        action: "chat_group.role",
+        entity: "ChatThread",
+        entityUnitId: res.thread.unitId,
+        meta: { memberUnitId: userUnitId, role },
+      }),
+    ]);
   }
 
   const me = await prisma.chatMember.findUnique({ where: { id: res.member.id } });

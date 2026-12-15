@@ -35,21 +35,21 @@ export async function canViewDocument(
   if (doc.expenseUnitId) {
     if (!isModuleEnabled("expenses")) return false;
     return (
-      (await hasPermission(user.id, "expenses", "view")) ||
-      (await hasPermission(user.id, "expenses", "edit")) ||
-      (await hasPermission(user.id, "expenses", "upload"))
+      (await hasPermission(user, "expenses", "view")) ||
+      (await hasPermission(user, "expenses", "edit")) ||
+      (await hasPermission(user, "expenses", "upload"))
     );
   }
   if (doc.docType === "receipt") {
     if (!isModuleEnabled("accounts")) return false;
     return (
-      (await hasPermission(user.id, "accounts", "view")) ||
-      (await hasPermission(user.id, "accounts", "edit")) ||
-      (await hasPermission(user.id, "accounts", "upload"))
+      (await hasPermission(user, "accounts", "view")) ||
+      (await hasPermission(user, "accounts", "edit")) ||
+      (await hasPermission(user, "accounts", "upload"))
     );
   }
   if (!isModuleEnabled("cases")) return false;
-  return hasPermission(user.id, "cases", "view");
+  return hasPermission(user, "cases", "view");
 }
 
 /** Delete — clients may not delete; staff need the matching module upload/edit perm. */
@@ -62,19 +62,19 @@ export async function canMutateDocument(
   if (doc.expenseUnitId) {
     if (!isModuleEnabled("expenses")) return false;
     return (
-      (await hasPermission(user.id, "expenses", "edit")) ||
-      (await hasPermission(user.id, "expenses", "upload"))
+      (await hasPermission(user, "expenses", "edit")) ||
+      (await hasPermission(user, "expenses", "upload"))
     );
   }
   if (doc.docType === "receipt") {
     if (!isModuleEnabled("accounts")) return false;
     return (
-      (await hasPermission(user.id, "accounts", "edit")) ||
-      (await hasPermission(user.id, "accounts", "upload"))
+      (await hasPermission(user, "accounts", "edit")) ||
+      (await hasPermission(user, "accounts", "upload"))
     );
   }
   if (!isModuleEnabled("cases")) return false;
-  return hasPermission(user.id, "cases", "upload");
+  return hasPermission(user, "cases", "upload");
 }
 
 /** Safe Content-Disposition for downloads (ASCII fallback + RFC 5987). */

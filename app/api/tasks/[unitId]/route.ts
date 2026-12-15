@@ -78,7 +78,7 @@ export const PATCH = apiHandler(async (request, context) => {
   }
   const input = parsed.data;
 
-  const canEdit = await hasPermission(user.id, "tasks", "edit");
+  const canEdit = await hasPermission(user, "tasks", "edit");
   const isAssignee = item.assigneeUnitId === user.unitId;
   const providedKeys = (Object.keys(input) as (keyof typeof input)[]).filter(
     (k) => input[k] !== undefined

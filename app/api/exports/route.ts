@@ -86,8 +86,8 @@ export const GET = apiHandler(async (request) => {
     if (!user) return response;
 
     const [canOwn, canManage] = await Promise.all([
-      hasPermission(user.id, "hrms", "own_attendance"),
-      hasPermission(user.id, "hrms", "manage_attendance"),
+      hasPermission(user, "hrms", "own_attendance"),
+      hasPermission(user, "hrms", "manage_attendance"),
     ]);
     if (!canOwn && !canManage) {
       return jsonFail("FORBIDDEN", "You don’t have access. Ask admin.", 403);
@@ -679,7 +679,7 @@ export const GET = apiHandler(async (request) => {
   } else if (type === "fees-outstanding") {
     const { user, response } = await requirePerm(request, "accounts", "view");
     if (!user) return response;
-    const canReports = await hasPermission(user.id, "reports", "view");
+    const canReports = await hasPermission(user, "reports", "view");
     if (!canReports) {
       return jsonFail("FORBIDDEN", "Reports permission required", 403);
     }

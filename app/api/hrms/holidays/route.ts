@@ -56,9 +56,9 @@ export const GET = apiHandler(async (request) => {
   const modFail = requireModuleEnabled("hrms");
   if (modFail) return modFail;
   const canView =
-    (await hasPermission(user.id, "hrms", "view")) ||
-    (await hasPermission(user.id, "hrms", "own_attendance")) ||
-    (await hasPermission(user.id, "hrms", "manage_attendance"));
+    (await hasPermission(user, "hrms", "view")) ||
+    (await hasPermission(user, "hrms", "own_attendance")) ||
+    (await hasPermission(user, "hrms", "manage_attendance"));
   if (!canView) {
     return jsonFail("FORBIDDEN", "You don’t have access. Ask admin.", 403);
   }

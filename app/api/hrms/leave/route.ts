@@ -20,8 +20,8 @@ export const GET = apiHandler(async (request) => {
   const { user, response } = await requireUser(request);
   if (!user) return response;
 
-  const canOwn = await hasPermission(user.id, "hrms", "own_leave");
-  const canApprove = await hasPermission(user.id, "hrms", "approve_leave");
+  const canOwn = await hasPermission(user, "hrms", "own_leave");
+  const canApprove = await hasPermission(user, "hrms", "approve_leave");
   if (!canOwn && !canApprove) {
     return jsonFail("FORBIDDEN", "You don’t have access. Ask admin.", 403);
   }

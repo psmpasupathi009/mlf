@@ -74,9 +74,9 @@ export const GET = apiHandler(async (request) => {
 
   const [canEmployees, canClients, canCases] = await Promise.all([
     isModuleEnabled("employees") &&
-      hasPermission(user.id, "employees", "view"),
-    isModuleEnabled("clients") && hasPermission(user.id, "clients", "view"),
-    isModuleEnabled("cases") && hasPermission(user.id, "cases", "view"),
+      hasPermission(user, "employees", "view"),
+    isModuleEnabled("clients") && hasPermission(user, "clients", "view"),
+    isModuleEnabled("cases") && hasPermission(user, "cases", "view"),
   ]);
 
   if (!canEmployees && !canClients && !canCases) {

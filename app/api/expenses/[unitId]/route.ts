@@ -156,8 +156,8 @@ export const PATCH = apiHandler(async (request, context) => {
   if (file) {
     const canUpload =
       isModuleEnabled("expenses") &&
-      ((await hasPermission(user.id, "expenses", "edit")) ||
-        (await hasPermission(user.id, "expenses", "upload")));
+      ((await hasPermission(user, "expenses", "edit")) ||
+        (await hasPermission(user, "expenses", "upload")));
     if (!canUpload) {
       return jsonFail("FORBIDDEN", "You don’t have access. Ask admin.", 403);
     }

@@ -1,4 +1,4 @@
-import { apiHandler, jsonFail, jsonOk } from "@/lib/api/response";
+import { apiHandler, jsonOk } from "@/lib/api/response";
 import { requirePerm } from "@/lib/api/guard";
 import { prisma } from "@/lib/db/prisma";
 import { displayMobile } from "@/lib/auth/mobile";

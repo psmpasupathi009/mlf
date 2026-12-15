@@ -45,7 +45,7 @@ export const GET = apiHandler(async (request) => {
 
   const { searchParams } = new URL(request.url);
   const { page, pageSize, skip } = parsePagination(searchParams);
-  const canApprove = await hasPermission(user.id, "tasks", "approve_checkout");
+  const canApprove = await hasPermission(user, "tasks", "approve_checkout");
   const mine = searchParams.get("mine") === "1" || !canApprove;
   const status = searchParams.get("status")?.trim();
   const date = searchParams.get("date")?.trim();

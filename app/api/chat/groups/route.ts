@@ -56,15 +56,16 @@ export const POST = apiHandler(async (request) => {
       leftAt: null,
     })),
   });
-  await postSystemMessage(thread, `${displayName(user)} created group “${name}”`);
-
-  await writeAudit({
-    actorUnitId: user.unitId,
-    action: "chat_group.create",
-    entity: "ChatThread",
-    entityUnitId: thread.unitId,
-    meta: { name, memberUnitIds: peers.map((p) => p.unitId) },
-  });
+  await Promise.all([
+    postSystemMessage(thread, `${displayName(user)} created group “${name}”`),
+    writeAudit({
+      actorUnitId: user.unitId,
+      action: "chat_group.create",
+      entity: "ChatThread",
+      entityUnitId: thread.unitId,
+      meta: { name, memberUnitIds: peers.map((p) => p.unitId) },
+    }),
+  ]);
 
   const me = await prisma.chatMember.findUnique({
     where: { threadId_userId: { threadId: thread.id, userId: user.id } },

@@ -15,9 +15,9 @@ export const POST = apiHandler(async (request) => {
   const modFail = requireModuleEnabled("employees");
   if (modFail) return modFail;
 
-  const canView = await hasPermission(user.id, "employees", "view");
-  const canCreate = await hasPermission(user.id, "employees", "create");
-  const canEdit = await hasPermission(user.id, "employees", "edit");
+  const canView = await hasPermission(user, "employees", "view");
+  const canCreate = await hasPermission(user, "employees", "create");
+  const canEdit = await hasPermission(user, "employees", "edit");
   if (!canView && !canCreate && !canEdit) {
     return jsonFail("FORBIDDEN", "You don’t have access. Ask admin.", 403);
   }

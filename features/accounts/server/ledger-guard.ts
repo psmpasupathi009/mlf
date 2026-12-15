@@ -7,8 +7,8 @@ export async function requireLedgerAccess(request: Request) {
   const { user, response } = await requireStaffUser(request);
   if (!user) return { user: null, response };
   const allowed =
-    (await hasPermission(user.id, "accounts", "view")) ||
-    (await hasPermission(user.id, "expenses", "view"));
+    (await hasPermission(user, "accounts", "view")) ||
+    (await hasPermission(user, "expenses", "view"));
   if (!allowed) {
     return {
       user: null,

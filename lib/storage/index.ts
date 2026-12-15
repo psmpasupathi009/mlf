@@ -4,7 +4,7 @@ import { randomUUID } from "crypto";
 import { detectAllowedMime } from "@/lib/storage/detect-mime";
 import { assertAllowedMime, assertSize, safeFolder } from "@/lib/storage/guards";
 import { cloudinaryDriver, parseStorageKey } from "@/lib/storage/cloudinary-driver";
-import type { StorageDriver, StoredFile } from "@/lib/storage/types";
+import type { StorageDriver } from "@/lib/storage/types";
 
 export type { StoredFile, StorageDriver } from "@/lib/storage/types";
 

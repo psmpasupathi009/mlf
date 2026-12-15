@@ -605,7 +605,6 @@ async function writePdf() {
     const colW = headers.map((_, i) =>
       i === 0 ? Math.min(140, CONTENT_W / headers.length) : 0
     );
-    const rest = CONTENT_W - colW[0] * (headers.length > 1 ? 1 : 0);
     if (headers.length === 2) {
       colW[0] = Math.floor(CONTENT_W * 0.32);
       colW[1] = CONTENT_W - colW[0];

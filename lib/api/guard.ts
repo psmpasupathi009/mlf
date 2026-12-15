@@ -40,7 +40,7 @@ export async function requirePerm(
   const { user, response } = await requireUser(request);
   if (!user) return { user: null, response };
 
-  const allowed = await hasPermission(user.id, module, action);
+  const allowed = await hasPermission(user, module, action);
   if (!allowed) {
     return {
       user: null,

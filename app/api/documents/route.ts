@@ -20,8 +20,8 @@ import { requireClientUnitId } from "@/lib/auth/client-scope";
 export const GET = apiHandler(async (request) => {
   const { searchParams } = new URL(request.url);
   const { page, pageSize, skip } = parsePagination(searchParams);
-  let caseUnitId = searchParams.get("caseUnitId")?.trim() || undefined;
-  let clientUnitId = searchParams.get("clientUnitId")?.trim() || undefined;
+  const caseUnitId = searchParams.get("caseUnitId")?.trim() || undefined;
+  const clientUnitId = searchParams.get("clientUnitId")?.trim() || undefined;
   const expenseUnitId = searchParams.get("expenseUnitId")?.trim() || undefined;
 
   const { user, response } = await requireUser(request);
@@ -186,7 +186,7 @@ export const POST = apiHandler(async (request) => {
         400
       );
     }
-    if (!(await hasPermission(user.id, "cases", "upload"))) {
+    if (!(await hasPermission(user, "cases", "upload"))) {
       return jsonFail("FORBIDDEN", "You don’t have access. Ask admin.", 403);
     }
     input.clientUnitId = cid;
@@ -202,19 +202,19 @@ export const POST = apiHandler(async (request) => {
   } else {
     const canCasesUpload =
       isModuleEnabled("cases") &&
-      (await hasPermission(user.id, "cases", "upload"));
+      (await hasPermission(user, "cases", "upload"));
     const canAccountsReceipt =
       input.docType === "receipt" &&
       !input.expenseUnitId &&
       isModuleEnabled("accounts") &&
-      ((await hasPermission(user.id, "accounts", "edit")) ||
-        (await hasPermission(user.id, "accounts", "upload")));
+      ((await hasPermission(user, "accounts", "edit")) ||
+        (await hasPermission(user, "accounts", "upload")));
     const canExpenseBill =
       Boolean(input.expenseUnitId) &&
       isModuleEnabled("expenses") &&
-      ((await hasPermission(user.id, "expenses", "create")) ||
-        (await hasPermission(user.id, "expenses", "edit")) ||
-        (await hasPermission(user.id, "expenses", "upload")));
+      ((await hasPermission(user, "expenses", "create")) ||
+        (await hasPermission(user, "expenses", "edit")) ||
+        (await hasPermission(user, "expenses", "upload")));
     if (!canCasesUpload && !canAccountsReceipt && !canExpenseBill) {
       return jsonFail("FORBIDDEN", "You don’t have access. Ask admin.", 403);
     }

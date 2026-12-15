@@ -58,7 +58,7 @@ export async function getEffectivePermissionsForUser(user: {
   isActive: boolean;
 }): Promise<string[]> {
   if (!user.isActive || user.roles.length === 0) return [];
-  const set = await getEffectivePermissions(user.id);
+  const set = await effectivePermissionsForLoaded(user);
   return Array.from(set).sort();
 }
 
@@ -78,21 +78,53 @@ export async function getEffectivePermissionsForRoles(
   return Array.from(new Set(rows.map((r) => permKey(r.module, r.action)))).sort();
 }
 
+type PermUser = Pick<User, "id" | "roles" | "isActive">;
+
+/**
+ * Effective permissions for an already-loaded user: skips the user re-read,
+ * and concurrent checks on the same user object share one lookup.
+ */
+const permsByUser = new WeakMap<PermUser, Promise<Set<string>>>();
+
+function effectivePermissionsForLoaded(user: PermUser): Promise<Set<string>> {
+  let pending = permsByUser.get(user);
+  if (!pending) {
+    pending = (async () => {
+      if (!user.isActive || user.roles.length === 0) return new Set<string>();
+      await ensureDefaultPermissions();
+      if (user.roles.includes("admin")) return fullAdminPermissions();
+      const rows = await prisma.rolePermission.findMany({
+        where: { role: { in: user.roles }, allowed: true },
+        select: { module: true, action: true },
+      });
+      return new Set(rows.map((r) => permKey(r.module, r.action)));
+    })();
+    permsByUser.set(user, pending);
+    // Never memoize a failed lookup.
+    pending.catch(() => permsByUser.delete(user));
+  }
+  return pending;
+}
+
+/** Pass the loaded user (preferred) or a user id. */
 export async function hasPermission(
-  userId: string,
+  subject: string | PermUser,
   module: string,
   action: string
 ): Promise<boolean> {
-  const perms = await getEffectivePermissions(userId);
+  const perms =
+    typeof subject === "string"
+      ? await getEffectivePermissions(subject)
+      : await effectivePermissionsForLoaded(subject);
   return perms.has(permKey(module, action));
 }
 
 export async function requirePermission(
-  user: Pick<User, "id">,
+  user: Pick<User, "id"> | PermUser,
   module: string,
   action: string
 ) {
-  const ok = await hasPermission(user.id, module, action);
+  const ok = await hasPermission("roles" in user ? user : user.id, module, action);
   if (!ok) {
     return jsonFail(
       "FORBIDDEN",

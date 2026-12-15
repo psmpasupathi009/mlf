@@ -70,7 +70,7 @@ export function createImportHandler<TRow extends Record<string, string>>(
     if (limited) return limited;
 
     const canEdit = options.editPerm
-      ? await hasPermission(user.id, options.editPerm[0], options.editPerm[1])
+      ? await hasPermission(user, options.editPerm[0], options.editPerm[1])
       : false;
 
     const raw = await request.json();

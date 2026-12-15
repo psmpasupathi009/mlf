@@ -17,8 +17,8 @@ export const GET = apiHandler(async (request) => {
   if (!user) return response;
 
   const [canOwn, canManage] = await Promise.all([
-    hasPermission(user.id, "hrms", "own_attendance"),
-    hasPermission(user.id, "hrms", "manage_attendance"),
+    hasPermission(user, "hrms", "own_attendance"),
+    hasPermission(user, "hrms", "manage_attendance"),
   ]);
   if (!canOwn && !canManage) {
     return jsonFail("FORBIDDEN", "You don’t have access. Ask admin.", 403);

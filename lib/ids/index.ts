@@ -7,17 +7,21 @@ import { prisma } from "@/lib/db/prisma";
  */
 export async function nextUnitId(entity: IdEntity): Promise<string> {
   const prefix = idConfig.prefixes[entity];
-  const counter = await prisma.idCounter.findUnique({ where: { entity } });
-
-  if (!counter) {
-    try {
-      await prisma.idCounter.create({ data: { entity, seq: 1 } });
-      return formatUnitId(prefix, 1);
-    } catch {
-      // Race: another create won — fall through to update
-    }
+  // Counter almost always exists: increment straight away (one write, no read).
+  try {
+    const updated = await incrementWithRetry(entity);
+    return formatUnitId(prefix, updated.seq);
+  } catch (error) {
+    if ((error as { code?: unknown } | null)?.code !== "P2025") throw error;
   }
 
+  // First record of this kind: create the counter at 1.
+  try {
+    await prisma.idCounter.create({ data: { entity, seq: 1 } });
+    return formatUnitId(prefix, 1);
+  } catch {
+    // Race: another create won — increment theirs instead.
+  }
   const updated = await incrementWithRetry(entity);
   return formatUnitId(prefix, updated.seq);
 }

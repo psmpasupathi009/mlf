@@ -56,8 +56,8 @@ export const GET = apiHandler(async (request, context) => {
     },
   });
 
-  const canAccounts = await hasPermission(user.id, "accounts", "view");
-  const canDocs = await hasPermission(user.id, "cases", "view");
+  const canAccounts = await hasPermission(user, "accounts", "view");
+  const canDocs = await hasPermission(user, "cases", "view");
   const caseUnitIds = cases.map((c) => c.unitId);
 
   const [payments, documents, fee] = await Promise.all([

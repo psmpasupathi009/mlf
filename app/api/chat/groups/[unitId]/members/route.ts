@@ -31,16 +31,17 @@ export const POST = apiHandler(async (request, context) => {
   const now = new Date();
   const added: typeof peers = [];
 
+  const writes: Promise<unknown>[] = [];
   for (const p of peers) {
     const row = existing.find((m) => m.userId === p.id);
     if (row && !row.leftAt) continue; // already in the group
     if (row) {
-      await prisma.chatMember.update({
+      writes.push(prisma.chatMember.update({
         where: { id: row.id },
         data: { leftAt: null, role: "member", joinedAt: now, lastReadAt: now },
-      });
+      }));
     } else {
-      await prisma.chatMember.create({
+      writes.push(prisma.chatMember.create({
         data: {
           threadId: res.thread.id,
           threadUnitId: res.thread.unitId,
@@ -50,26 +51,29 @@ export const POST = apiHandler(async (request, context) => {
           lastReadAt: now,
           leftAt: null,
         },
-      });
+      }));
     }
     added.push(p);
   }
+  await Promise.all(writes);
 
   if (!added.length) {
     return jsonFail("VALIDATION", "Everyone picked is already in the group", 400);
   }
 
-  await postSystemMessage(
-    res.thread,
-    `${displayName(user)} added ${joinNames(added.map(displayName))}`
-  );
-  await writeAudit({
-    actorUnitId: user.unitId,
-    action: "chat_group.add_members",
-    entity: "ChatThread",
-    entityUnitId: res.thread.unitId,
-    meta: { memberUnitIds: added.map((p) => p.unitId) },
-  });
+  await Promise.all([
+    postSystemMessage(
+      res.thread,
+      `${displayName(user)} added ${joinNames(added.map(displayName))}`
+    ),
+    writeAudit({
+      actorUnitId: user.unitId,
+      action: "chat_group.add_members",
+      entity: "ChatThread",
+      entityUnitId: res.thread.unitId,
+      meta: { memberUnitIds: added.map((p) => p.unitId) },
+    }),
+  ]);
 
   return jsonOk({ thread: await buildThreadDetail(user, res.member) });
 });

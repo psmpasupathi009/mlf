@@ -26,7 +26,7 @@ export default async function HomePage() {
 
   const dbUser = await prisma.user.findUnique({
     where: { unitId: user.unitId },
-    select: { id: true, roles: true, unitId: true },
+    select: { id: true, roles: true, unitId: true, isActive: true },
   });
 
   let initialSummary: DashboardSummary | null = null;

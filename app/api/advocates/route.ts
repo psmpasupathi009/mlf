@@ -18,11 +18,11 @@ export const GET = apiHandler(async (request) => {
 
   const canCases =
     isModuleEnabled("cases") &&
-    (await hasPermission(user.id, "cases", "view"));
+    (await hasPermission(user, "cases", "view"));
   const canAppt =
     isModuleEnabled("appointments") &&
-    ((await hasPermission(user.id, "appointments", "view")) ||
-      (await hasPermission(user.id, "appointments", "create")));
+    ((await hasPermission(user, "appointments", "view")) ||
+      (await hasPermission(user, "appointments", "create")));
   if (!canCases && !canAppt) {
     return jsonFail("FORBIDDEN", "You don’t have access. Ask admin.", 403);
   }

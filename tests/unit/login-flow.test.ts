@@ -1,4 +1,4 @@
-import { describe, expect, it, afterEach } from "vitest";
+import { describe, expect, it, afterEach, vi } from "vitest";
 import {
   bootstrapPinFromEnv,
   shouldAutoSetBootstrapPin,
@@ -6,22 +6,21 @@ import {
 import { nextStepAfterCheckMobile } from "@/lib/auth/login-flow";
 
 describe("bootstrap-pin", () => {
-  const nodeEnv = process.env.NODE_ENV;
   const seedPin = process.env.SEED_PIN;
 
   afterEach(() => {
-    process.env.NODE_ENV = nodeEnv;
+    vi.unstubAllEnvs();
     if (seedPin === undefined) delete process.env.SEED_PIN;
     else process.env.SEED_PIN = seedPin;
   });
 
   it("auto-sets bootstrap PIN in development", () => {
-    process.env.NODE_ENV = "development";
+    vi.stubEnv("NODE_ENV", "development");
     expect(shouldAutoSetBootstrapPin()).toBe(true);
   });
 
   it("skips auto PIN in production", () => {
-    process.env.NODE_ENV = "production";
+    vi.stubEnv("NODE_ENV", "production");
     expect(shouldAutoSetBootstrapPin()).toBe(false);
   });
 

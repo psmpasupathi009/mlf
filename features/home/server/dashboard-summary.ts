@@ -40,7 +40,7 @@ function rupee(n: number) {
 }
 
 export async function buildDashboardSummary(
-  user: Pick<User, "id" | "roles" | "unitId"> & {
+  user: Pick<User, "id" | "roles" | "unitId" | "isActive"> & {
     /** When set (e.g. from PublicUser), skips per-check RBAC DB hits. */
     permissions?: string[];
   }
@@ -50,7 +50,7 @@ export async function buildDashboardSummary(
     : null;
   const can = async (module: string, action: string) => {
     if (permSet) return permSet.has(`${module}.${action}`);
-    return hasPermission(user.id, module, action);
+    return hasPermission(user, module, action);
   };
 
   const isOfficeAdmin =

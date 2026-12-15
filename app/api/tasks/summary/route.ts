@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { apiHandler, jsonOk } from "@/lib/api/response";
 import { taskOverdueWhere } from "@/features/tasks/server/date-where";
 import { requirePerm } from "@/lib/api/guard";
@@ -23,8 +24,8 @@ export const GET = apiHandler(async (request) => {
   if (!user) return response;
 
   const [canEdit, canApprove] = await Promise.all([
-    hasPermission(user.id, "tasks", "edit"),
-    hasPermission(user.id, "tasks", "approve_checkout"),
+    hasPermission(user, "tasks", "edit"),
+    hasPermission(user, "tasks", "approve_checkout"),
   ]);
   const { searchParams } = new URL(request.url);
   // Non-admins only ever see their own row.
@@ -35,10 +36,14 @@ export const GET = apiHandler(async (request) => {
   const where = await buildTaskListWhere(searchParams, user);
   const todayStart = istDayBounds(istDateKey()).start;
 
+  // Prisma's Mongo engine panics when a groupBy key is unset on any matched
+  // document, so leave unassigned tasks out (the rows below skip them anyway).
+  const assigned: Prisma.OfficeTaskWhereInput = { assigneeUnitId: { isSet: true, not: null } };
+
   const [byStatus, overdue] = await Promise.all([
     prisma.officeTask.groupBy({
       by: ["assigneeUnitId", "status"],
-      where,
+      where: { AND: [where, assigned] },
       _count: { _all: true },
     }),
     prisma.officeTask.groupBy({
@@ -46,6 +51,7 @@ export const GET = apiHandler(async (request) => {
       where: {
         AND: [
           where,
+          assigned,
           { status: { in: ["pending", "in_progress", "on_hold", "open"] } },
           taskOverdueWhere(todayStart),
         ],

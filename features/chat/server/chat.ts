@@ -121,27 +121,41 @@ export async function postMessage(input: {
 }): Promise<ChatMessage> {
   const kind = input.kind ?? "text";
   const unitId = await nextUnitId("chatMessage");
-  const msg = await prisma.chatMessage.create({
-    data: {
-      unitId,
-      threadId: input.thread.id,
-      threadUnitId: input.thread.unitId,
-      senderId: input.sender?.id ?? null,
-      senderUnitId: input.sender?.unitId ?? null,
-      kind,
-      body: input.body,
-    },
-  });
-  await prisma.chatThread.update({
+  // Same timestamp on the message and the thread preview, so both writes can
+  // run together ("You: …" in the list matches on createdAt === lastMessageAt).
+  const createdAt = new Date();
+  const [msg] = await Promise.all([
+    prisma.chatMessage.create({
+      data: {
+        unitId,
+        threadId: input.thread.id,
+        threadUnitId: input.thread.unitId,
+        senderId: input.sender?.id ?? null,
+        senderUnitId: input.sender?.unitId ?? null,
+        kind,
+        body: input.body,
+        createdAt,
+      },
+    }),
+    updateThreadPreview(input, kind, createdAt),
+  ]);
+  return msg;
+}
+
+function updateThreadPreview(
+  input: { thread: ChatThread; sender: User | null; body: string },
+  kind: "text" | "system",
+  createdAt: Date
+) {
+  return prisma.chatThread.update({
     where: { id: input.thread.id },
     data: {
-      lastMessageAt: msg.createdAt,
+      lastMessageAt: createdAt,
       lastMessageBody: previewOf(input.body),
       lastSenderName:
         kind === "system" || !input.sender ? null : displayName(input.sender),
     },
   });
-  return msg;
 }
 
 export function postSystemMessage(thread: ChatThread, body: string) {

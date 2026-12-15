@@ -28,14 +28,16 @@ export const PATCH = apiHandler(async (request, context) => {
       where: { id: res.thread.id },
       data: { name },
     });
-    await postSystemMessage(thread, `${displayName(user)} renamed the group to “${name}”`);
-    await writeAudit({
-      actorUnitId: user.unitId,
-      action: "chat_group.rename",
-      entity: "ChatThread",
-      entityUnitId: thread.unitId,
-      meta: { before: { name: res.thread.name }, after: { name } },
-    });
+    await Promise.all([
+      postSystemMessage(thread, `${displayName(user)} renamed the group to “${name}”`),
+      writeAudit({
+        actorUnitId: user.unitId,
+        action: "chat_group.rename",
+        entity: "ChatThread",
+        entityUnitId: thread.unitId,
+        meta: { before: { name: res.thread.name }, after: { name } },
+      }),
+    ]);
   }
   return jsonOk({ thread: await buildThreadDetail(user, res.member) });
 });

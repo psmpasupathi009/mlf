@@ -202,7 +202,6 @@ export function AppointmentsPage({ user }: { user: PublicUser }) {
     debouncedSearch,
     status,
     range,
-    bookAny,
     showOfficeFilters,
     advocateFilter,
     unassignedOnly,

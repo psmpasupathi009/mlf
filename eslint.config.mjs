@@ -18,6 +18,15 @@ const eslintConfig = defineConfig([
       // App Router list/detail pages correctly load data in effects.
       // The React Compiler rule flags every fetch→setState mount pattern.
       "react-hooks/set-state-in-effect": "off",
+      // `_name` marks an intentionally unused binding (e.g. omit-by-destructure).
+      "@typescript-eslint/no-unused-vars": [
+        "warn",
+        {
+          argsIgnorePattern: "^_",
+          varsIgnorePattern: "^_",
+          ignoreRestSiblings: true,
+        },
+      ],
     },
   },
 ]);
