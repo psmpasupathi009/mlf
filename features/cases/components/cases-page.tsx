@@ -136,7 +136,6 @@ export function CasesPage({ user }: { user: PublicUser }) {
   const [view, setView] = useState<CasesView>("list");
   const [formOpen, setFormOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
-  const [hearingsImportOpen, setHearingsImportOpen] = useState(false);
   const [defaultClient, setDefaultClient] = useState<{
     unitId: string;
     name: string;
@@ -287,7 +286,7 @@ export function CasesPage({ user }: { user: PublicUser }) {
         description={
           clientPortal
             ? "Your matters — status, court, and hearing dates."
-            : "Office-shared cause list — search by CSE id, court number, or client."
+            : "Office case register. Search by court number, court, or client. Hearing dates are under Hearings."
         }
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -360,7 +359,7 @@ export function CasesPage({ user }: { user: PublicUser }) {
               setPage(1);
               setSearch(e.target.value);
             }}
-            placeholder="Search CSE / court no / client…"
+            placeholder="Search court no / court / client…"
             className="w-full"
           />
         }
@@ -386,7 +385,7 @@ export function CasesPage({ user }: { user: PublicUser }) {
           </Select>
         }
         actions={
-          !clientPortal && (canExport || can("upload") || can("edit")) ? (
+          !clientPortal && (canExport || can("upload")) ? (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button type="button" variant="outline" className="gap-2">
@@ -426,11 +425,6 @@ export function CasesPage({ user }: { user: PublicUser }) {
               {can("upload") ? (
                 <DropdownMenuItem onSelect={() => setImportOpen(true)}>
                   Import cases
-                </DropdownMenuItem>
-              ) : null}
-              {can("edit") ? (
-                <DropdownMenuItem onSelect={() => setHearingsImportOpen(true)}>
-                  Import hearings
                 </DropdownMenuItem>
               ) : null}
             </DropdownMenuContent>
@@ -563,11 +557,22 @@ export function CasesPage({ user }: { user: PublicUser }) {
                         )}
                       </TableCell>
                       <TableCell className="hidden md:table-cell">
-                        {c.nextHearingAt
-                          ? new Date(c.nextHearingAt).toLocaleDateString(
-                              "en-IN"
-                            )
-                          : "—"}
+                        {c.nextHearingAt ? (
+                          clientPortal ? (
+                            new Date(c.nextHearingAt).toLocaleDateString("en-IN")
+                          ) : (
+                            <Link
+                              href={`/hearings?caseUnitId=${encodeURIComponent(c.unitId)}`}
+                              className="text-navy hover:underline"
+                            >
+                              {new Date(c.nextHearingAt).toLocaleDateString(
+                                "en-IN"
+                              )}
+                            </Link>
+                          )
+                        ) : (
+                          "—"
+                        )}
                       </TableCell>
                       <TableCell className="text-right">
                         <Button asChild type="button" variant="outline" size="sm">
@@ -611,15 +616,6 @@ export function CasesPage({ user }: { user: PublicUser }) {
         onImported={load}
       />
 
-      <ImportDialog
-        open={hearingsImportOpen}
-        onOpenChange={setHearingsImportOpen}
-        title="Import hearings"
-        endpoint="/api/hearings/import"
-        sampleHref="/samples/hearings.sample.csv"
-        columnsHint="Required: caseUnitId, hearingDate (YYYY-MM-DD IST). Optional: purpose, notes. Client SMS is automatic the day before each hearing; tomorrow’s dates also send on import if the nightly job already ran."
-        onImported={load}
-      />
     </section>
   );
 }

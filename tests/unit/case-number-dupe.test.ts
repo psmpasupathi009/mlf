@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   caseNumberKey,
   caseNumberLabel,
+  isSameCourtCase,
   normalizeCaseNumber,
 } from "@/features/cases/lib/case-number";
 
@@ -36,5 +37,27 @@ describe("caseNumberKey", () => {
 
   it("labels for messages", () => {
     expect(caseNumberLabel(op)).toBe("OP 98/25 (2025)");
+  });
+});
+
+describe("isSameCourtCase", () => {
+  const base = { caseType: "CC", caseNumber: "4/2023", caseYear: 2023, courtName: "Judicial Magistrate Court, Sathyamangalam" };
+
+  it("catches the same case written differently", () => {
+    expect(isSameCourtCase(base, { ...base, caseNumber: "4 OF 2023" })).toBe(true);
+    expect(isSameCourtCase(base, { ...base, caseNumber: "CC/4/2023", caseType: null })).toBe(true);
+  });
+
+  it("same number at a different court is a different case", () => {
+    expect(isSameCourtCase(base, { ...base, courtName: "JM Court, Gobichettipalayam" })).toBe(false);
+  });
+
+  it("different type or year is a different case", () => {
+    expect(isSameCourtCase(base, { ...base, caseType: "STC" })).toBe(false);
+    expect(isSameCourtCase(base, { ...base, caseNumber: "4/2024", caseYear: 2024 })).toBe(false);
+  });
+
+  it("missing court on one side is still treated as the same case", () => {
+    expect(isSameCourtCase(base, { ...base, courtName: null })).toBe(true);
   });
 });

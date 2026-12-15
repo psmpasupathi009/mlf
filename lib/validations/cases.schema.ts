@@ -133,11 +133,20 @@ export const importCasesSchema = z.object({
   rows: z.array(importCasesRowSchema).max(500, "Max 500 rows per import"),
 });
 
+const optionalCell = (max: number) =>
+  z.string().trim().max(max).optional().or(z.literal(""));
+
+/** Each row names its case by court number (type + number + year) or CNR. */
 export const importHearingsRowSchema = z.object({
-  caseUnitId: z.string().trim().min(1, "caseUnitId is required"),
+  caseType: optionalCell(40),
+  caseNumber: optionalCell(80),
+  caseYear: optionalCell(4),
+  cnr: optionalCell(40),
+  court: optionalCell(200),
+  caseUnitId: optionalCell(40),
   hearingDate: z.string().trim().min(1, "hearingDate is required"),
-  purpose: z.string().trim().max(200).optional().or(z.literal("")),
-  notes: z.string().trim().max(1000).optional().or(z.literal("")),
+  purpose: optionalCell(200),
+  notes: optionalCell(1000),
 });
 
 export const importHearingsSchema = z.object({

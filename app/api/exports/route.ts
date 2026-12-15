@@ -31,6 +31,12 @@ import {
   parseCaseListFilters,
 } from "@/features/cases/server/filters";
 import { istDateKey, istDayBounds, formatIstTime } from "@/lib/utils/ist";
+import {
+  buildHearingListWhere,
+  hearingListOrderBy,
+  loadHearingCases,
+  parseHearingListFilters,
+} from "@/features/hearings/server/filters";
 import { displayMobile } from "@/lib/auth/mobile";
 import { buildTaskListWhere } from "@/features/tasks/server/list-where";
 import {
@@ -199,6 +205,50 @@ export const GET = apiHandler(async (request) => {
         opposingParty: r.opposingParty ?? "",
         courtName: r.courtName ?? "",
         nextHearingAt: r.nextHearingAt?.toISOString() ?? "",
+      });
+    }
+  } else if (type === "hearings") {
+    const { user, response } = await requirePerm(request, "cases", "view");
+    if (!user) return response;
+    const filters = parseHearingListFilters(url.searchParams);
+    const where = await buildHearingListWhere(filters);
+    const rows = await prisma.hearing.findMany({
+      where,
+      orderBy: [hearingListOrderBy(filters.range), { createdAt: "asc" }],
+      take: 5000,
+    });
+    const cases = await loadHearingCases(rows.map((h) => h.caseId));
+    const sheet = workbook.addWorksheet("Hearings");
+    // First columns match the hearing import file, so the sheet can be re-imported.
+    sheet.columns = [
+      { header: "caseType", key: "caseType", width: 10 },
+      { header: "caseNumber", key: "caseNumber", width: 18 },
+      { header: "caseYear", key: "caseYear", width: 10 },
+      { header: "cnr", key: "cnr", width: 20 },
+      { header: "hearingDate", key: "hearingDate", width: 14 },
+      { header: "purpose", key: "purpose", width: 20 },
+      { header: "notes", key: "notes", width: 30 },
+      { header: "outcome", key: "outcome", width: 20 },
+      { header: "adjourned", key: "adjourned", width: 11 },
+      { header: "smsSent", key: "smsSent", width: 10 },
+      { header: "client", key: "client", width: 24 },
+      { header: "court", key: "court", width: 24 },
+    ];
+    for (const h of rows) {
+      const c = cases.get(h.caseId);
+      sheet.addRow({
+        caseType: c?.caseType ?? "",
+        caseNumber: c?.caseNumber ?? "",
+        caseYear: c?.caseYear ?? "",
+        cnr: c?.cnr ?? "",
+        hearingDate: istDateKey(h.hearingDate),
+        purpose: h.purpose ?? "",
+        notes: h.notes ?? "",
+        outcome: h.outcome ?? "",
+        adjourned: h.isAdjourned ? "yes" : "",
+        smsSent: h.smsSentAt ? "yes" : "",
+        client: c?.clientName ?? "",
+        court: c?.courtName ?? "",
       });
     }
   } else if (type === "clients") {

@@ -18,6 +18,7 @@ import { apiFetch, getErrorMessage } from "@/lib/api/client";
 import { getHearingPurposeOptionsForCaseType } from "@/config/company/case-stages";
 import { SelectOrOther } from "@/shared/components/forms/select-or-other";
 import { DatePicker } from "@/shared/components/forms/date-picker";
+import { CasePicker } from "@/features/cases/components/case-picker";
 
 export function AddHearingDialog({
   open,
@@ -28,13 +29,21 @@ export function AddHearingDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  caseUnitId: string;
+  /** When omitted, the dialog asks which case the hearing is for. */
+  caseUnitId?: string;
   caseType?: string | null;
   onSaved: () => void;
 }) {
+  const [picked, setPicked] = useState<{
+    unitId: string;
+    label: string;
+    caseType?: string | null;
+  } | null>(null);
+  const targetUnitId = caseUnitId ?? picked?.unitId ?? "";
+  const targetCaseType = caseUnitId ? caseType : picked?.caseType;
   const purposeOptions = useMemo(
-    () => getHearingPurposeOptionsForCaseType(caseType),
-    [caseType]
+    () => getHearingPurposeOptionsForCaseType(targetCaseType),
+    [targetCaseType]
   );
   const [hearingDate, setHearingDate] = useState("");
   const [purpose, setPurpose] = useState("");
@@ -50,17 +59,22 @@ export function AddHearingDialog({
       setNotes("");
       setError("");
       setBusy(false);
+      setPicked(null);
     });
   }, [open]);
 
   async function handleSubmit() {
     setError("");
+    if (!targetUnitId) {
+      setError("Select the case");
+      return;
+    }
     if (!hearingDate) {
       setError("Hearing date is required");
       return;
     }
     setBusy(true);
-    const { ok, data } = await apiFetch(`/api/cases/${caseUnitId}/hearings`, {
+    const { ok, data } = await apiFetch(`/api/cases/${encodeURIComponent(targetUnitId)}/hearings`, {
       method: "POST",
       json: {
         hearingDate,
@@ -89,10 +103,15 @@ export function AddHearingDialog({
         <DialogHeader>
           <DialogTitle>Add hearing</DialogTitle>
           <DialogDescription>
-            Record a hearing date for this case.
+            {caseUnitId
+              ? "Record a hearing date for this case."
+              : "Pick the case, then record its hearing date."}
           </DialogDescription>
         </DialogHeader>
         <DialogBody className="grid gap-4">
+          {!caseUnitId ? (
+            <CasePicker label="Case" value={picked} onChange={setPicked} />
+          ) : null}
           <div className="grid gap-2">
             <Label>Hearing date</Label>
             <DatePicker value={hearingDate} onChange={setHearingDate} />

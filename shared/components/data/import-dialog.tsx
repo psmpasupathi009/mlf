@@ -101,14 +101,39 @@ export function ImportDialog({
     }
   }
 
+  async function readRows(file: File): Promise<Record<string, string>[] | null> {
+    if (!file.name.toLowerCase().endsWith(".xlsx")) {
+      return parseCsv(await file.text());
+    }
+    const form = new FormData();
+    form.append("file", file);
+    const { ok, data } = await apiFetch<{ rows: Record<string, string>[] }>(
+      "/api/imports/parse-sheet",
+      { method: "POST", body: form },
+      30000
+    );
+    if (!ok) {
+      toast.error(
+        getErrorMessage(data as Record<string, unknown>, "Could not read that Excel file")
+      );
+      return null;
+    }
+    return (data as unknown as { rows: Record<string, string>[] }).rows ?? [];
+  }
+
   async function handleFile(file: File) {
-    const text = await file.text();
-    const parsed = parseCsv(text);
+    setBusy(true);
+    const parsed = await readRows(file);
+    setBusy(false);
+    if (!parsed) {
+      reset();
+      return;
+    }
     setFileName(file.name);
     setRows(parsed);
     setResult(null);
     if (parsed.length === 0) {
-      toast.error("No data rows found in that CSV");
+      toast.error("No data rows found in that file");
       return;
     }
     // Auto dry-run so staff see problems immediately
@@ -127,8 +152,8 @@ export function ImportDialog({
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
-            Upload a CSV, review the dry-run, then confirm. Dates use YYYY-MM-DD
-            (IST). Max {compliance.csv.maxRows} rows per file.
+            Upload an Excel (.xlsx) or CSV file, review the check, then confirm.
+            Dates use YYYY-MM-DD (IST). Max {compliance.csv.maxRows} rows per file.
             {sampleHref ? (
               <>
                 {" "}
@@ -137,7 +162,7 @@ export function ImportDialog({
                   download
                   className="font-medium text-navy underline underline-offset-2"
                 >
-                  Download sample CSV
+                  Download sample
                 </a>
               </>
             ) : null}
@@ -154,7 +179,7 @@ export function ImportDialog({
           <input
             ref={fileRef}
             type="file"
-            accept=".csv,text/csv"
+            accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             className="block w-full text-sm"
             onChange={(e) => {
               const file = e.target.files?.[0];

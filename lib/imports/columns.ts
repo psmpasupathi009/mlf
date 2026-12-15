@@ -18,10 +18,16 @@ export const IMPORT_CASE_COLUMNS = [
 ] as const;
 
 export const IMPORT_HEARING_COLUMNS = [
-  "caseUnitId",
+  "caseType",
+  "caseNumber",
+  "caseYear",
+  "cnr",
+  "court",
   "hearingDate",
   "purpose",
   "notes",
+  /** Legacy system id; still accepted, not in the sample file. */
+  "caseUnitId",
 ] as const;
 
 export const IMPORT_PAYMENT_COLUMNS = [

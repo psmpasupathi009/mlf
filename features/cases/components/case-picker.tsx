@@ -15,7 +15,9 @@ export function CasePicker({
   clientUnitId,
 }: {
   value: { unitId: string; label: string } | null;
-  onChange: (c: { unitId: string; label: string } | null) => void;
+  onChange: (
+    c: { unitId: string; label: string; caseType?: string | null } | null
+  ) => void;
   label?: string;
   /** When set, search is scoped to this client’s matters. */
   clientUnitId?: string | null;
@@ -59,6 +61,7 @@ export function CasePicker({
           onChange({
             unitId: c.unitId,
             label: `${name} (${c.unitId})`,
+            caseType: c.caseType,
           });
         }}
         fetchPage={fetchPage}
@@ -79,7 +82,7 @@ export function CasePicker({
           </span>
         )}
         placeholder="Link a case…"
-        searchPlaceholder="Search case no. or unit ID…"
+        searchPlaceholder="Search case no. or client…"
         clearable={Boolean(value)}
         clearLabel="Clear case"
       />

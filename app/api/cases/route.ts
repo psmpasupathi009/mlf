@@ -172,6 +172,7 @@ export const POST = apiHandler(async (request) => {
     caseNumber: input.caseNumber,
     caseType: input.caseType || null,
     caseYear: input.caseYear ?? null,
+    courtName: input.courtName,
   });
   if (dupe) return jsonFail("CONFLICT", dupe.message, 409);
 

@@ -9,6 +9,7 @@ import {
   ClipboardCheck,
   FileBarChart,
   FileInput,
+  Gavel,
   History,
   Home,
   ListTodo,
@@ -73,6 +74,7 @@ const ICONS: Partial<
 function iconForHref(href: string, module: AppModule) {
   if (href === "/availability") return Clock3;
   if (href === "/diary") return BookOpen;
+  if (href === "/hearings") return Gavel;
   if (href === "/documents") return FileInput;
   return ICONS[module] ?? Home;
 }

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
-  CalendarPlus,
+  ArrowRight,
   MapPin,
   Pencil,
   Trash2,
@@ -17,29 +17,16 @@ import { EmptyState } from "@/shared/components/feedback/empty-state";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { apiFetch, getErrorMessage } from "@/lib/api/client";
 import type { PublicUser } from "@/lib/auth/session";
 import { isClientOnlyUser } from "@/lib/auth/client-portal";
-import type {
-  CaseSummary,
-  HearingSummary,
-} from "@/features/cases/server/serialize";
+import type { CaseSummary } from "@/features/cases/server/serialize";
 import type { ClientSummary } from "@/features/clients/server/serialize";
 import type { DocumentSummary } from "@/features/documents/server/serialize";
 import { CaseFormDialog } from "@/features/cases/components/case-form-dialog";
 import { DeleteCaseDialog } from "@/features/cases/components/delete-case-dialog";
 import { CaseExpenseAccountCard } from "@/features/accounts/components/case-expense-account-card";
 import { isModuleEnabled } from "@/config/company/modules";
-import { AddHearingDialog } from "@/features/cases/components/add-hearing-dialog";
-import { AdjournHearingDialog } from "@/features/cases/components/adjourn-hearing-dialog";
 import { CaseCourtStatusStrip } from "@/features/cases/components/case-court-status-strip";
 import { CaseFilingChecklist } from "@/features/cases/components/case-filing-checklist";
 import { UploadDocumentDialog } from "@/features/documents/components/upload-document-dialog";
@@ -60,7 +47,6 @@ import {
 type DetailResponse = {
   case: CaseSummary;
   client: ClientSummary | null;
-  hearings: HearingSummary[];
   documents: DocumentSummary[];
 };
 
@@ -86,10 +72,8 @@ export function CaseDetailPage({
   const [loading, setLoading] = useState(true);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [hearingOpen, setHearingOpen] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [uploadType, setUploadType] = useState<DocumentTypeValue>("other");
-  const [adjourning, setAdjourning] = useState<string | null>(null);
   const [waiverOpen, setWaiverOpen] = useState(false);
   const [fee, setFee] = useState<FeeRollup | null>(null);
   const [waivers, setWaivers] = useState<WaiverSummary[]>([]);
@@ -169,7 +153,7 @@ export function CaseDetailPage({
     );
   }
 
-  const { case: item, client, hearings, documents } = detail;
+  const { case: item, client, documents } = detail;
   const status = normalizeCaseStatus(item.status);
   const showFilingChecklist =
     !clientPortal &&
@@ -351,6 +335,15 @@ export function CaseDetailPage({
                   })
                 : "—"}
             </p>
+            {!clientPortal ? (
+              <Link
+                href={`/hearings?caseUnitId=${encodeURIComponent(item.unitId)}`}
+                className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline"
+              >
+                View hearings
+                <ArrowRight className="size-3" />
+              </Link>
+            ) : null}
           </CardContent>
         </Card>
         <Card>
@@ -401,84 +394,6 @@ export function CaseDetailPage({
           void load();
         }}
       />
-
-      <Card className="overflow-hidden">
-        <div className="flex flex-col gap-3 border-b border-border/80 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-4">
-          <div>
-            <h2 className="text-base font-semibold text-navy">Hearings</h2>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              {clientPortal
-                ? "Upcoming and past hearing dates"
-                : "Diary dates and SMS status"}
-            </p>
-          </div>
-          {can("cases", "edit") ? (
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => setHearingOpen(true)}
-            >
-              <CalendarPlus className="size-4" />
-              Add hearing
-            </Button>
-          ) : null}
-        </div>
-        <CardContent className="p-0 pt-0">
-          {hearings.length === 0 ? (
-            <EmptyState compact title="No hearings recorded yet" />
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Purpose</TableHead>
-                  <TableHead className="hidden md:table-cell">Outcome</TableHead>
-                  {!clientPortal ? (
-                    <TableHead className="hidden sm:table-cell">SMS</TableHead>
-                  ) : null}
-                  {!clientPortal ? (
-                    <TableHead className="text-right">Actions</TableHead>
-                  ) : null}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {hearings.map((h) => (
-                  <TableRow key={h.unitId}>
-                    <TableCell>
-                      {new Date(h.hearingDate).toLocaleDateString("en-IN")}
-                    </TableCell>
-                    <TableCell>{h.purpose ?? "—"}</TableCell>
-                    <TableCell className="hidden md:table-cell">
-                      {h.outcome ?? (h.isAdjourned ? "Adjourned" : "—")}
-                    </TableCell>
-                    {!clientPortal ? (
-                      <TableCell className="hidden sm:table-cell">
-                        <Badge variant={h.smsSentAt ? "success" : "muted"}>
-                          {h.smsSentAt ? "Sent" : "Pending"}
-                        </Badge>
-                      </TableCell>
-                    ) : null}
-                    {!clientPortal ? (
-                      <TableCell className="text-right">
-                        {can("cases", "edit") && !h.isAdjourned ? (
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setAdjourning(h.unitId)}
-                          >
-                            Adjourn
-                          </Button>
-                        ) : null}
-                      </TableCell>
-                    ) : null}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
 
       {can("accounts", "view") ? (
         <Card>
@@ -679,21 +594,6 @@ export function CaseDetailPage({
         caseUnitId={item.unitId}
         caseLabel={[item.caseType, item.caseNumber].filter(Boolean).join(" ") || item.unitId}
       />
-      <AddHearingDialog
-        open={hearingOpen}
-        onOpenChange={setHearingOpen}
-        caseUnitId={item.unitId}
-        caseType={item.caseType}
-        onSaved={load}
-      />
-      {adjourning ? (
-        <AdjournHearingDialog
-          open={Boolean(adjourning)}
-          onOpenChange={(v) => !v && setAdjourning(null)}
-          hearingUnitId={adjourning}
-          onSaved={load}
-        />
-      ) : null}
       <UploadDocumentDialog
         open={uploadOpen}
         onOpenChange={setUploadOpen}

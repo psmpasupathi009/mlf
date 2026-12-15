@@ -77,6 +77,14 @@ export const navItems: NavItem[] = [
     permission: { module: "cases", action: "view" },
   },
   {
+    href: "/hearings",
+    label: "Hearings",
+    module: "cases",
+    group: "matters",
+    permission: { module: "cases", action: "view" },
+    staffOnly: true,
+  },
+  {
     href: "/diary",
     label: "Day board",
     module: "cases",

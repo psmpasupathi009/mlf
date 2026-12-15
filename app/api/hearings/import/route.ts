@@ -9,7 +9,9 @@ import {
   istDisplayDate,
   parseIstDateInput,
 } from "@/lib/utils/ist";
-import { findCaseByUnitId } from "@/lib/imports/lookups";
+import { createCaseRefResolver } from "@/lib/imports/lookups";
+import { normalizeImportDate } from "@/lib/imports/dates";
+import { caseNumberLabel } from "@/features/cases/lib/case-number";
 import { IMPORT_HEARING_COLUMNS } from "@/lib/imports/columns";
 import {
   findCaseNotifyRecipients,
@@ -57,6 +59,7 @@ export const POST = createImportHandler({
     const tomorrowKey = istAddCalendarDays(todayKey, 1);
     const { start: todayStart } = istDayBounds(todayKey);
     const touchedCaseIds = new Set<string>();
+    const resolveCase = createCaseRefResolver();
     const nearNotify: Array<{
       hearingUnitId: string;
       caseUnitId: string;
@@ -71,24 +74,31 @@ export const POST = createImportHandler({
       const rowNum = i + 2;
 
       try {
-        const caseItem = await findCaseByUnitId(row.caseUnitId);
-        if (!caseItem) {
+        const found = await resolveCase(row);
+        if (!found.case) {
           results.push({
             row: rowNum,
             unitId: null,
             status: "error" as const,
-            message: "Case not found (set caseUnitId)",
+            message: found.error,
           });
           continue;
         }
+        const caseItem = found.case;
+        const caseLabel =
+          caseNumberLabel(caseItem) ||
+          caseItem.filingNumber ||
+          caseItem.cnr ||
+          caseItem.unitId;
 
-        const hearingDate = parseIstDateInput(row.hearingDate);
+        const dayKey = normalizeImportDate(row.hearingDate);
+        const hearingDate = dayKey ? parseIstDateInput(dayKey) : null;
         if (!hearingDate) {
           results.push({
             row: rowNum,
             unitId: null,
             status: "error" as const,
-            message: "Invalid hearingDate (use YYYY-MM-DD)",
+            message: `Invalid hearingDate "${row.hearingDate}" (use 2026-01-15 or 15-01-2026)`,
           });
           continue;
         }
@@ -132,7 +142,7 @@ export const POST = createImportHandler({
             row: rowNum,
             unitId: null,
             status: "ok" as const,
-            message: `Will create for ${caseItem.unitId} on ${hearingKey} · ${hint}`,
+            message: `Will add ${hearingKey} to ${caseLabel} · ${hint}`,
           });
           continue;
         }
@@ -173,10 +183,7 @@ export const POST = createImportHandler({
             hearingDate,
             advocateMobiles: caseItem.advocateMobiles ?? [],
             primaryAdvocateMobile: caseItem.primaryAdvocateMobile,
-            caseLabel:
-              caseItem.caseNumber ||
-              caseItem.filingNumber ||
-              caseItem.unitId,
+            caseLabel,
           });
         }
 
@@ -184,7 +191,7 @@ export const POST = createImportHandler({
           row: rowNum,
           unitId: hearing.unitId,
           status: "ok" as const,
-          message: `Created ${hearingKey} · ${hint}`,
+          message: `Added ${hearingKey} to ${caseLabel} · ${hint}`,
         });
       } catch (err) {
         results.push({

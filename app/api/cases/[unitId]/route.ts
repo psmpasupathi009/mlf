@@ -3,6 +3,10 @@ import { apiHandler, jsonFail, jsonOk } from "@/lib/api/response";
 import { requirePerm } from "@/lib/api/guard";
 import { NOT_DELETED, prisma } from "@/lib/db/prisma";
 import { findDuplicateCase } from "@/features/cases/server/case-number-dupe";
+import {
+  isSameCourtCase,
+  normalizeCourtText,
+} from "@/features/cases/lib/case-number";
 import { writeAudit, pickAuditFields, diffAudit } from "@/lib/audit";
 import { updateCaseSchema } from "@/lib/validations/cases.schema";
 import { toCaseSummary, toHearingSummary } from "@/features/cases/server/serialize";
@@ -136,14 +140,20 @@ export const PATCH = apiHandler(async (request, context) => {
   }
   const input = parsed.data;
 
-  // Duplicate = same type + number + year as another case (merged with stored values).
-  if (input.caseNumber !== undefined || input.caseType !== undefined || input.caseYear !== undefined) {
-    const dupe = await findDuplicateCase({
-      caseNumber: input.caseNumber !== undefined ? input.caseNumber || null : item.caseNumber,
-      caseType: input.caseType !== undefined ? input.caseType || null : item.caseType,
-      caseYear: input.caseYear !== undefined ? input.caseYear ?? null : item.caseYear,
-      excludeId: item.id,
-    });
+  // Duplicate = same court case as another (number + year + type + court).
+  // Checked only when the identity changes, so existing duplicates stay editable.
+  const nextIdentity = {
+    caseNumber: input.caseNumber !== undefined ? input.caseNumber || null : item.caseNumber,
+    caseType: input.caseType !== undefined ? input.caseType || null : item.caseType,
+    caseYear: input.caseYear !== undefined ? input.caseYear ?? null : item.caseYear,
+    courtName: input.courtName !== undefined ? input.courtName || null : item.courtName,
+  };
+  const identityChanged =
+    !isSameCourtCase(nextIdentity, item) ||
+    (normalizeCourtText(nextIdentity.courtName) || "") !==
+      (normalizeCourtText(item.courtName) || "");
+  if (identityChanged) {
+    const dupe = await findDuplicateCase({ ...nextIdentity, excludeId: item.id });
     if (dupe) return jsonFail("CONFLICT", dupe.message, 409);
   }
 

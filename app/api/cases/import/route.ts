@@ -12,7 +12,11 @@ import { parseIstDateInput } from "@/lib/utils/ist";
 import { findCaseByUnitId, findClientByUnitId } from "@/lib/imports/lookups";
 import { IMPORT_CASE_COLUMNS } from "@/lib/imports/columns";
 import { findDuplicateCase } from "@/features/cases/server/case-number-dupe";
-import { caseNumberKey, caseNumberLabel } from "@/features/cases/lib/case-number";
+import {
+  caseNumberLabel,
+  isSameCourtCase,
+  type CaseIdentity,
+} from "@/features/cases/lib/case-number";
 
 const VALID_STATUS = new Set<string>([
   ...CASE_PIPELINE_STATUSES,
@@ -28,7 +32,7 @@ export const POST = createImportHandler({
   audit: { action: "case.import", entity: "Case" },
   async processRows(rows, { user, dryRun, canEdit }) {
     const results = [];
-    const seenKeys = new Set<string>();
+    const seenCases: CaseIdentity[] = [];
 
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i]!;
@@ -61,15 +65,16 @@ export const POST = createImportHandler({
           continue;
         }
 
-        // Duplicate = same case type + number + year (O.P. 98/25 and O.S. 98/25 are both fine).
-        const dupeKeyInput = {
+        // Duplicate = same court case (type + number + year + court).
+        // O.P. 98/25 and O.S. 98/25, or the same number at two courts, are fine.
+        const dupeKeyInput: CaseIdentity = {
           caseNumber: row.caseNumber || existingByUnitId?.caseNumber || null,
           caseType: row.caseType || existingByUnitId?.caseType || null,
           caseYear: existingByUnitId?.caseYear ?? null,
+          courtName: row.courtName || existingByUnitId?.courtName || null,
         };
-        const dupeKey = caseNumberKey(dupeKeyInput);
-        if (dupeKey) {
-          if (seenKeys.has(dupeKey)) {
+        if (dupeKeyInput.caseNumber?.trim()) {
+          if (seenCases.some((seen) => isSameCourtCase(seen, dupeKeyInput))) {
             results.push({
               row: rowNum,
               unitId: row.unitId || null,
@@ -178,8 +183,8 @@ export const POST = createImportHandler({
           notes: row.notes || undefined,
         };
 
-        // Reserve the key once the row passes validation (dry run and real save).
-        if (dupeKey) seenKeys.add(dupeKey);
+        // Reserve the case once the row passes validation (dry run and real save).
+        if (dupeKeyInput.caseNumber?.trim()) seenCases.push(dupeKeyInput);
 
         if (dryRun) {
           results.push({
