@@ -8,6 +8,7 @@ import {
   CheckSquare,
   ChevronLeft,
   ChevronRight,
+  Landmark,
   MessageSquareWarning,
   Phone,
   Printer,
@@ -23,14 +24,16 @@ import { FilterChipGroup } from "@/shared/components/data/filter-chip-group";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
 import { DatePicker } from "@/shared/components/forms/date-picker";
 import { AdvocatePicker } from "@/features/employees/components/advocate-picker";
 import { AdjournHearingDialog } from "@/features/cases/components/adjourn-hearing-dialog";
 import {
-  DiaryHearingCard,
+  BoardSection,
+  DiaryAppointmentsTable,
+  DiaryHearingsTable,
+  DiaryTasksTable,
   type DiaryItem,
-} from "@/features/diary/components/diary-hearing-card";
+} from "@/features/diary/components/diary-tables";
 import type { AppointmentSummary } from "@/features/appointments/server/serialize";
 import type { OfficeTaskSummary } from "@/features/tasks/server/serialize";
 import type { PublicUser } from "@/lib/auth/session";
@@ -42,7 +45,6 @@ import {
   istDisplayDate,
   istDisplayWeekday,
 } from "@/lib/utils/ist";
-import { OFFICE_TASK_KIND_OPTIONS } from "@/lib/validations/tasks.schema";
 import { cn } from "@/lib/utils/cn";
 
 type DiaryResponse = {
@@ -85,16 +87,53 @@ function courtLabel(name: string | null) {
   return name?.trim() || "Court TBD";
 }
 
-function kindLabel(kind: string) {
-  return OFFICE_TASK_KIND_OPTIONS.find((k) => k.value === kind)?.label ?? kind;
-}
-
-function appointmentTime(iso: string) {
-  return new Date(iso).toLocaleTimeString("en-IN", {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Asia/Kolkata",
-  });
+function StatTile({
+  icon: Icon,
+  label,
+  value,
+  tone = "default",
+  active,
+  onClick,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  value: number | string;
+  tone?: "default" | "warning";
+  active?: boolean;
+  onClick?: () => void;
+}) {
+  const body = (
+    <>
+      <span
+        className={cn(
+          "flex size-9 shrink-0 items-center justify-center rounded-lg",
+          tone === "warning"
+            ? "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300"
+            : "bg-muted text-navy"
+        )}
+      >
+        <Icon className="size-4" />
+      </span>
+      <span className="min-w-0 text-left">
+        <span className="block text-xl leading-6 font-semibold text-navy tabular-nums">
+          {value}
+        </span>
+        <span className="block truncate text-xs text-muted-foreground">{label}</span>
+      </span>
+    </>
+  );
+  const cls = cn(
+    "flex items-center gap-3 rounded-xl border bg-card p-3 shadow-sm transition-colors",
+    active ? "border-brand ring-1 ring-brand/30" : "border-border/80",
+    onClick && "hover:border-brand/60"
+  );
+  return onClick ? (
+    <button type="button" onClick={onClick} className={cls}>
+      {body}
+    </button>
+  ) : (
+    <div className={cls}>{body}</div>
+  );
 }
 
 function isDateKey(value: string | null): value is string {
@@ -599,59 +638,79 @@ export function DiaryPage({ user }: { user: PublicUser }) {
           />
         </div>
 
-        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-border/60 pt-3 text-sm text-muted-foreground">
-          <p>
-            <span className="font-medium text-navy">{weekday}</span>
-            <span> · {displayDate}</span>
+        {q && !loading ? (
+          <p className="mt-3 border-t border-border/60 pt-3 text-sm text-muted-foreground">
+            Showing {totalVisible} match{totalVisible === 1 ? "" : "es"} for “{search.trim()}”
           </p>
-          {!loading ? (
-            <>
-              <span>
-                {items.length} hearing{items.length === 1 ? "" : "s"}
-              </span>
-              {canAppointments ? (
-                <span>
-                  {appointments.length} appointment
-                  {appointments.length === 1 ? "" : "s"}
-                </span>
-              ) : null}
-              {canTasks ? (
-                <span>
-                  {tasks.length} task{tasks.length === 1 ? "" : "s"}
-                </span>
-              ) : null}
-              <span>
-                {courtCount} court{courtCount === 1 ? "" : "s"}
-              </span>
-              <span>{smsPending} SMS pending</span>
-              {q && totalVisible !== items.length + appointments.length + tasks.length ? (
-                <span>
-                  Showing {totalVisible} match
-                  {totalVisible === 1 ? "" : "es"}
-                </span>
-              ) : null}
-            </>
-          ) : (
-            <span>Loading…</span>
-          )}
-        </div>
+        ) : null}
+      </div>
+
+      <div className="flex flex-col gap-1 print:hidden">
+        <h2 className="text-lg font-semibold text-navy">
+          {weekday}, {displayDate}
+          {isToday ? (
+            <span className="ml-2 rounded-full bg-brand px-2 py-0.5 align-middle text-xs font-medium text-brand-foreground">
+              Today
+            </span>
+          ) : null}
+        </h2>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 print:hidden sm:grid-cols-3 lg:grid-cols-5">
+        <StatTile
+          icon={Scale}
+          label="Hearings"
+          value={loading ? "…" : items.length}
+          active={kind === "hearings"}
+          onClick={() => setKind(kind === "hearings" ? "all" : "hearings")}
+        />
+        <StatTile icon={Landmark} label="Courts" value={loading ? "…" : courtCount} />
+        <StatTile
+          icon={MessageSquareWarning}
+          label="SMS pending"
+          value={loading ? "…" : smsPending}
+          tone={smsPending > 0 ? "warning" : "default"}
+        />
+        {canAppointments ? (
+          <StatTile
+            icon={CalendarClock}
+            label="Appointments"
+            value={loading ? "…" : appointments.length}
+            active={kind === "appointments"}
+            onClick={() => setKind(kind === "appointments" ? "all" : "appointments")}
+          />
+        ) : null}
+        {canTasks ? (
+          <StatTile
+            icon={CheckSquare}
+            label="Open tasks"
+            value={loading ? "…" : tasks.length}
+            active={kind === "tasks"}
+            onClick={() => setKind(kind === "tasks" ? "all" : "tasks")}
+          />
+        ) : null}
       </div>
 
       {truncated ? (
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200 print:hidden">
-          Showing the first 100 hearings for this day. Narrow by advocate or
-          open Cases for the full register.
+          Showing the first 100 hearings for this day. Narrow by advocate, or
+          open Hearings for the full register.
         </div>
       ) : null}
 
       {loading ? (
         <div className="space-y-3 print:hidden">
-          {[1, 2, 3].map((i) => (
-            <div
-              key={i}
-              className="h-28 animate-pulse rounded-2xl border border-border/60 bg-muted/40"
-            />
-          ))}
+          <div className="overflow-hidden rounded-2xl border border-border/60 bg-card">
+            <div className="h-11 border-b border-border/60 bg-muted/40" />
+            {[1, 2, 3, 4, 5].map((i) => (
+              <div key={i} className="flex gap-3 border-b border-border/40 px-4 py-3 last:border-0">
+                <div className="h-4 w-6 animate-pulse rounded bg-muted" />
+                <div className="h-4 flex-1 animate-pulse rounded bg-muted" />
+                <div className="hidden h-4 w-32 animate-pulse rounded bg-muted md:block" />
+                <div className="h-4 w-16 animate-pulse rounded bg-muted" />
+              </div>
+            ))}
+          </div>
         </div>
       ) : totalVisible === 0 ? (
         <EmptyState
@@ -664,116 +723,47 @@ export function DiaryPage({ user }: { user: PublicUser }) {
           action={
             !q ? (
               <Button asChild type="button" variant="outline">
-                <Link href="/cases">Open cases</Link>
+                <Link href="/hearings">Open hearings</Link>
               </Button>
             ) : undefined
           }
         />
       ) : (
-        <div className="space-y-8">
+        <div className="space-y-5">
           {showHearings && filteredHearings.length > 0 ? (
-            <div className="space-y-6">
-              <div className="flex items-center gap-2 print:hidden">
-                <Scale className="size-4 text-navy" />
-                <h2 className="text-base font-semibold text-navy">Hearings</h2>
-              </div>
-              {groups.map(([court, groupItems]) => (
-                <section key={court} className="space-y-3">
-                  <div className="flex items-baseline justify-between gap-2 border-b border-border/70 pb-2">
-                    <h3 className="min-w-0 text-sm font-semibold tracking-wide text-navy uppercase">
-                      {court}
-                    </h3>
-                    <span className="shrink-0 text-xs text-muted-foreground">
-                      {groupItems.length} matter
-                      {groupItems.length === 1 ? "" : "s"}
-                    </span>
-                  </div>
-                  <ul className="space-y-3">
-                    {groupItems.map((item) => (
-                      <DiaryHearingCard
-                        key={item.hearingUnitId}
-                        item={item}
-                        canEdit={canEdit}
-                        onAdjourn={() => setAdjourning(item.hearingUnitId)}
-                      />
-                    ))}
-                  </ul>
-                </section>
-              ))}
-            </div>
+            <BoardSection
+              icon={Scale}
+              title="Hearings"
+              count={filteredHearings.length}
+              note={`${groups.length} court${groups.length === 1 ? "" : "s"}`}
+            >
+              <DiaryHearingsTable
+                groups={groups}
+                canEdit={canEdit}
+                onAdjourn={setAdjourning}
+              />
+            </BoardSection>
           ) : null}
 
           {showAppointments && filteredAppointments.length > 0 ? (
-            <section className="space-y-3">
-              <div className="flex items-center gap-2 border-b border-border/70 pb-2">
-                <CalendarClock className="size-4 text-navy" />
-                <h2 className="text-base font-semibold text-navy">
-                  Appointments
-                </h2>
-                <span className="text-xs text-muted-foreground">
-                  {filteredAppointments.length}
-                </span>
-              </div>
-              <ul className="space-y-3">
-                {filteredAppointments.map((a) => (
-                  <li key={a.unitId}>
-                    <Card>
-                      <CardContent className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="min-w-0">
-                          <p className="font-medium text-navy">{a.title}</p>
-                          <p className="mt-0.5 text-sm text-muted-foreground">
-                            {appointmentTime(a.scheduledAt)}
-                            {a.clientName ? ` · ${a.clientName}` : ""}
-                            {a.advocateName ? ` · ${a.advocateName}` : ""}
-                            {a.mode ? ` · ${a.mode}` : ""}
-                          </p>
-                        </div>
-                        <Button asChild type="button" size="sm" variant="outline">
-                          <Link href={`/appointments?q=${encodeURIComponent(a.unitId)}`}>
-                            Open
-                          </Link>
-                        </Button>
-                      </CardContent>
-                    </Card>
-                  </li>
-                ))}
-              </ul>
-            </section>
+            <BoardSection
+              icon={CalendarClock}
+              title="Appointments"
+              count={filteredAppointments.length}
+            >
+              <DiaryAppointmentsTable rows={filteredAppointments} />
+            </BoardSection>
           ) : null}
 
           {showTasks && filteredTasks.length > 0 ? (
-            <section className="space-y-3">
-              <div className="flex items-center gap-2 border-b border-border/70 pb-2">
-                <CheckSquare className="size-4 text-navy" />
-                <h2 className="text-base font-semibold text-navy">Tasks</h2>
-                <span className="text-xs text-muted-foreground">
-                  {filteredTasks.length} unfinished
-                </span>
-              </div>
-              <ul className="space-y-3">
-                {filteredTasks.map((t) => (
-                  <li key={t.unitId}>
-                    <Card>
-                      <CardContent className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="min-w-0">
-                          <p className="font-medium text-navy">{t.title}</p>
-                          <p className="mt-0.5 text-sm text-muted-foreground">
-                            {kindLabel(t.kind)}
-                            {t.assigneeName ? ` · ${t.assigneeName}` : ""}
-                            {t.caseNumber || t.caseUnitId
-                              ? ` · ${t.caseNumber || t.caseUnitId}`
-                              : ""}
-                          </p>
-                        </div>
-                        <Button asChild type="button" size="sm" variant="outline">
-                          <Link href="/tasks">Work allotment</Link>
-                        </Button>
-                      </CardContent>
-                    </Card>
-                  </li>
-                ))}
-              </ul>
-            </section>
+            <BoardSection
+              icon={CheckSquare}
+              title="Tasks"
+              count={filteredTasks.length}
+              note="Unfinished"
+            >
+              <DiaryTasksTable rows={filteredTasks} />
+            </BoardSection>
           ) : null}
         </div>
       )}
