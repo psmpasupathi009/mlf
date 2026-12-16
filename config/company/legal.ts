@@ -7,7 +7,7 @@ export type LegalSection = {
 };
 
 export type LegalPage = {
-  slug: "terms" | "consultation-policy" | "privacy";
+  slug: "terms" | "consultation-policy" | "privacy" | "delete-account";
   title: string;
   updatedAt: string;
   intro: string;
@@ -182,6 +182,33 @@ export const legalPages: LegalPage[] = [
         heading: "6. Your requests",
         paragraphs: [
           `To correct contact details or ask about your file, contact the office at ${office.contactPhone} / ${office.contactEmail} with your CLI or CSE id.`,
+        ],
+      },
+    ],
+  },
+  {
+    slug: "delete-account",
+    title: "Delete your account",
+    updatedAt: "2026-12-16",
+    intro: `How to ask ${brand.name} to delete your login for the ${office.shortName} portal and mobile app, and what happens to your data.`,
+    sections: [
+      {
+        heading: "1. How to ask",
+        paragraphs: [
+          "In the mobile app: open More → My Profile → Delete my account, then confirm. The office is notified straight away.",
+          `Without the app: contact the office at ${office.contactPhone} / ${office.contactEmail} from your registered mobile number or with your CLI / employee id.`,
+        ],
+      },
+      {
+        heading: "2. What is deleted",
+        paragraphs: [
+          "Your login is switched off within 7 working days: you can no longer sign in, your PIN, profile photo and app device registrations are removed, and you stop receiving app notifications and chat messages.",
+        ],
+      },
+      {
+        heading: "3. What the office must keep",
+        paragraphs: [
+          "Case files, hearings, court documents, payment receipts and the audit log are professional and accounting records. They are kept for as long as the matter and the law require, even after your login is deleted, and are not used for any other purpose.",
         ],
       },
     ],

@@ -59,6 +59,7 @@ export const ACTION_LABELS: Record<string, string> = {
   "chat_group.remove_member": "Removed chat group member",
   "chat_group.leave": "Left chat group",
   "chat_group.role": "Changed chat group admin",
+  "account.delete_request": "Asked to delete account",
 };
 
 export function actionLabel(action: string): string {

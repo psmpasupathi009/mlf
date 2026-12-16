@@ -8,6 +8,7 @@ import {
   type NotificationType,
 } from "@/lib/notifications/sse-hub";
 import { istAddCalendarDays, istDateKey } from "@/lib/utils/ist";
+import { sendPushToUsers } from "@/lib/notifications/push";
 
 export type NotifyUserRef = { id: string; unitId: string };
 
@@ -65,6 +66,14 @@ export async function notifyUser(input: NotifyInput) {
   });
   const payload = toNotificationPayload(row);
   publishNotification(input.userId, payload);
+  // Mobile app push (best effort; never throws).
+  await sendPushToUsers([input.userId], {
+    title: row.title,
+    body: row.body,
+    href: row.href,
+    notificationUnitId: row.unitId,
+    type: row.type,
+  });
   return payload;
 }
 

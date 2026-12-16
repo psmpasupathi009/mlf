@@ -791,6 +791,21 @@ model CourtDutyOverride {
 }
 
 /// In-app portal notifications (per logged-in user).
+/// Expo push token for a logged-in mobile device (one row per device; re-registered on login).
+model DeviceToken {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  /// ExponentPushToken[…]
+  token      String   @unique
+  userId     String   @db.ObjectId
+  userUnitId String
+  /// android | ios
+  platform   String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([userId])
+}
+
 model Notification {
   id         String    @id @default(auto()) @map("_id") @db.ObjectId
   unitId     String    @unique
