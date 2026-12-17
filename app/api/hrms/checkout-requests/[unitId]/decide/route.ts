@@ -1,5 +1,6 @@
 import { apiHandler, jsonFail, jsonOk } from "@/lib/api/response";
 import { requirePerm } from "@/lib/api/guard";
+import { isSuperAdminMobile } from "@/lib/auth/mobile";
 import { prisma } from "@/lib/db/prisma";
 import { writeAudit } from "@/lib/audit";
 import { decideCheckoutRequestSchema } from "@/lib/validations/hrms.schema";
@@ -23,7 +24,8 @@ export const POST = apiHandler(async (request, context) => {
   if (item.status !== "pending") {
     return jsonFail("CONFLICT", "This request has already been decided", 409);
   }
-  if (item.userId === user.id) {
+  // Only the Super Admin may decide their own request; everyone else needs another approver.
+  if (item.userId === user.id && !isSuperAdminMobile(user.mobile)) {
     return jsonFail("FORBIDDEN", "You cannot decide your own checkout request", 403);
   }
 

@@ -36,9 +36,12 @@ function when(iso: string) {
 /** Approver inbox for "check out with incomplete work" requests. */
 export function CheckoutApprovalsSection({
   currentUserUnitId,
+  canDecideOwn = false,
   onPendingCountChange,
 }: {
   currentUserUnitId: string;
+  /** Super Admin only: may approve or reject their own request. */
+  canDecideOwn?: boolean;
   onPendingCountChange?: (n: number) => void;
 }) {
   const [tab, setTab] = useState<"pending" | "decided">("pending");
@@ -119,7 +122,7 @@ export function CheckoutApprovalsSection({
         ) : (
           <ul className="divide-y divide-border/70">
             {rows.map((r) => {
-              const own = r.userUnitId === currentUserUnitId;
+              const own = r.userUnitId === currentUserUnitId && !canDecideOwn;
               return (
                 <li key={r.unitId} className="space-y-2 px-4 py-3 sm:px-5">
                   <div className="flex flex-wrap items-start justify-between gap-2">

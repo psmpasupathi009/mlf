@@ -15,6 +15,7 @@ import {
   LEGACY_REFRESH_COOKIE,
 } from "@/lib/auth/cookie-names";
 import { userPhotoUrl } from "@/lib/auth/user-photo";
+import { isSuperAdminMobile } from "@/lib/auth/mobile";
 
 export { ACCESS_COOKIE } from "@/lib/auth/cookie-names";
 
@@ -51,6 +52,8 @@ export type PublicUser = {
   photoUrl?: string;
   /** Linked Client.unitId when this is a client portal login. */
   clientUnitId?: string;
+  /** The `SUPER_ADMIN_MOBILE` login: may decide their own checkout request. */
+  isSuperAdmin?: boolean;
   permissions: string[];
 };
 
@@ -68,6 +71,7 @@ export async function toPublicUser(user: AuthUser): Promise<PublicUser> {
     address: user.address ?? undefined,
     photoUrl: userPhotoUrl(user.unitId, Boolean(user.photoKey)),
     clientUnitId: user.clientUnitId ?? undefined,
+    isSuperAdmin: isSuperAdminMobile(user.mobile) || undefined,
     permissions,
   };
 }

@@ -823,6 +823,7 @@ export function HrmsPage({ user }: { user: PublicUser }) {
       {section === "checkout" && canApproveCheckout ? (
         <CheckoutApprovalsSection
           currentUserUnitId={user.unitId}
+          canDecideOwn={Boolean(user.isSuperAdmin)}
           onPendingCountChange={setPendingCheckoutCount}
         />
       ) : null}

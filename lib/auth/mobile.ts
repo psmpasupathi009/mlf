@@ -44,3 +44,9 @@ export function getEnvAdminMobile(): string | null {
 export function isEnvAdminMobile(mobile91: string): boolean {
   return getEnvAdminMobiles().includes(mobile91);
 }
+
+/** True only for the `SUPER_ADMIN_MOBILE` login (not legacy ADMIN_MOBILE). */
+export function isSuperAdminMobile(mobile91: string | null | undefined): boolean {
+  const superMobile = normalizeMobile(process.env.SUPER_ADMIN_MOBILE);
+  return Boolean(superMobile && normalizeMobile(mobile91) === superMobile);
+}
