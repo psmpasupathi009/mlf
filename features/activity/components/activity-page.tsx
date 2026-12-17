@@ -725,7 +725,7 @@ export function ActivityPage() {
           </div>
         ) : rows.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border bg-card/50">
-            <EmptyState
+            <EmptyState icon={History}
               compact
               title={filtersActive ? "Nothing matches" : "Quiet so far"}
               description={

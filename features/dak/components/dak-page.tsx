@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Download, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
+import { Download, MoreHorizontal, Pencil, Plus, Trash2, Mail } from "lucide-react";
 import { PageHeader } from "@/shared/components/data/page-header";
 import { DataToolbar } from "@/shared/components/data/data-toolbar";
 import { PaginationBar } from "@/shared/components/data/pagination-bar";
@@ -263,7 +263,7 @@ export function DakPage({ user }: { user: PublicUser }) {
       />
 
       {showEmpty ? (
-        <EmptyState
+        <EmptyState icon={Mail}
           title={hasFilters ? "No dak matches" : "No dak entries yet"}
           description={
             hasFilters

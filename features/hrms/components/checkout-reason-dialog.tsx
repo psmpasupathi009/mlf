@@ -5,7 +5,6 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
@@ -15,12 +14,14 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogForm,
 } from "@/components/ui/dialog";
 import { FormError } from "@/shared/components/feedback/form-error";
 import { apiFetch, getErrorMessage } from "@/lib/api/client";
 import type { OfficeTaskSummary } from "@/features/tasks/server/serialize";
 import type { CheckoutRequestSummary } from "@/features/hrms/server/checkout-request-serialize";
 import { TaskStatusBadge } from "@/features/tasks/components/task-badges";
+import { Field } from "@/shared/components/forms/field";
 
 type Props = {
   open: boolean;
@@ -102,6 +103,7 @@ export function CheckoutReasonDialog({
               : `You have ${tasks.length} unfinished item${tasks.length === 1 ? "" : "s"}. Finish them, or give a reason so an admin can approve your check-out.`}
           </DialogDescription>
         </DialogHeader>
+        <DialogForm onSubmit={submit}>
         <DialogBody className="grid gap-4">
           {tasks.length > 0 ? (
             <ul className="space-y-2">
@@ -136,8 +138,7 @@ export function CheckoutReasonDialog({
                   ) : null}
                 </div>
               ) : null}
-              <div className="grid gap-2">
-                <Label htmlFor="co-why">Why is the work incomplete?</Label>
+              <Field label="Why is the work incomplete?" htmlFor="co-why" required>
                 <Textarea
                   id="co-why"
                   value={whyIncomplete}
@@ -145,9 +146,8 @@ export function CheckoutReasonDialog({
                   rows={3}
                   placeholder="e.g. Waiting for client documents"
                 />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="co-progress">Current progress</Label>
+              </Field>
+              <Field label="Current progress" htmlFor="co-progress" required>
                 <Textarea
                   id="co-progress"
                   value={currentProgress}
@@ -155,9 +155,8 @@ export function CheckoutReasonDialog({
                   rows={2}
                   placeholder="What is done so far?"
                 />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="co-expected">Expected completion</Label>
+              </Field>
+              <Field label="Expected completion" htmlFor="co-expected" required>
                 <Input
                   id="co-expected"
                   value={expectedCompletion}
@@ -165,7 +164,7 @@ export function CheckoutReasonDialog({
                   placeholder="e.g. Tomorrow 11 AM"
                   className="h-11"
                 />
-              </div>
+              </Field>
               <FormError>{error}</FormError>
             </>
           )}
@@ -181,11 +180,12 @@ export function CheckoutReasonDialog({
               OK
             </Button>
           ) : (
-            <Button type="button" disabled={busy} onClick={() => void submit()}>
+            <Button type="submit" loading={busy}>
               {busy ? "Sending…" : "Send for approval"}
             </Button>
           )}
         </DialogFooter>
+        </DialogForm>
       </DialogContent>
     </Dialog>
   );

@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -42,6 +41,8 @@ import type { UserRole } from "@prisma/client";
 import { cn } from "@/lib/utils/cn";
 import { useDebouncedValue } from "@/shared/hooks/use-debounced-value";
 import { UnitIdBadge } from "@/shared/components/data/unit-id-badge";
+import { FormError } from "@/shared/components/feedback/form-error";
+import { Field } from "@/shared/components/forms/field";
 
 const ROLE_OPTIONS = (Object.keys(ROLE_LABELS) as UserRole[])
   .filter((value) => value !== "client")
@@ -330,21 +331,15 @@ export function EmployeeFormDialog({
                 description="Login and contact details for this person"
               >
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="grid gap-2 sm:col-span-2">
-                    <Label htmlFor="emp-name">
-                      Full name <span className="text-destructive">*</span>
-                    </Label>
+                  <Field label="Full name" required htmlFor="emp-name" className="sm:col-span-2">
                     <Input
                       id="emp-name"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="As on visiting card"
                     />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="emp-mobile">
-                      Mobile <span className="text-destructive">*</span>
-                    </Label>
+                  </Field>
+                  <Field label="Mobile" required htmlFor="emp-mobile">
                     <Input
                       id="emp-mobile"
                       value={mobile}
@@ -355,19 +350,16 @@ export function EmployeeFormDialog({
                     <p className="text-xs text-muted-foreground">
                       {isEdit ? "Login mobile cannot be changed here." : "Stored as +91… for login."}
                     </p>
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="emp-email">Email</Label>
+                  </Field>
+                  <Field label="Email" htmlFor="emp-email" optional>
                     <Input
                       id="emp-email"
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="Optional"
                     />
-                  </div>
-                  <div className="grid gap-2 sm:col-span-2">
-                    <Label htmlFor="emp-address">Address</Label>
+                  </Field>
+                  <Field label="Address" htmlFor="emp-address" className="sm:col-span-2">
                     <Textarea
                       id="emp-address"
                       value={address}
@@ -375,7 +367,7 @@ export function EmployeeFormDialog({
                       placeholder="Optional — home or office address"
                       rows={3}
                     />
-                  </div>
+                  </Field>
                 </div>
               </Section>
 
@@ -383,10 +375,7 @@ export function EmployeeFormDialog({
                 title="2. Job title"
                 description="Visiting-card designation — not the same as app access"
               >
-                <div className="grid gap-2">
-                  <Label>
-                    Designation <span className="text-destructive">*</span>
-                  </Label>
+                <Field label="Designation" required>
                   <SearchableSelect
                     value={designation}
                     onChange={applyDesignationDefaults}
@@ -411,7 +400,7 @@ export function EmployeeFormDialog({
                     On create, this prefills roles on the right. Changing it later does not overwrite
                     roles.
                   </p>
-                </div>
+                </Field>
               </Section>
 
               <Section
@@ -596,7 +585,7 @@ export function EmployeeFormDialog({
                 ) : activePreviewLoading ? (
                   <p className="text-sm text-muted-foreground">Loading access…</p>
                 ) : activePreviewError ? (
-                  <p className="text-sm text-destructive">{activePreviewError}</p>
+                  <FormError>{activePreviewError}</FormError>
                 ) : previewGroups.length === 0 ? (
                   <p className="text-sm text-muted-foreground">No permissions for this combination.</p>
                 ) : (
@@ -630,14 +619,14 @@ export function EmployeeFormDialog({
             </div>
           </div>
 
-          {error ? <p className="mt-4 text-sm text-destructive">{error}</p> : null}
+          {error ? <FormError className="mt-4">{error}</FormError> : null}
         </div>
 
         <DialogFooter className="shrink-0 border-t border-border/80 px-3 py-3 sm:px-5 md:px-6">
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button type="button" onClick={handleSubmit} disabled={busy}>
+          <Button type="button" onClick={handleSubmit} loading={busy}>
             {busy ? "Saving…" : isEdit ? "Save changes" : "Create employee"}
           </Button>
         </DialogFooter>

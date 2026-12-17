@@ -7,6 +7,7 @@ import { Skeleton } from "@/shared/components/feedback/skeleton";
 import type { LeaveSummary } from "@/features/hrms/server/serialize";
 import { cn } from "@/lib/utils/cn";
 import { LeaveTable } from "@/features/hrms/components/hrms-page-helpers";
+import { CalendarCheck } from "lucide-react";
 
 export type LeaveSectionProps = {
   loading: boolean;
@@ -128,7 +129,7 @@ export function LeaveSection({
                 ))}
               </div>
             ) : myLeave.length === 0 ? (
-              <EmptyState
+              <EmptyState icon={CalendarCheck}
                 compact
                 title="No leave requests yet"
                 description="Apply when you need time off."

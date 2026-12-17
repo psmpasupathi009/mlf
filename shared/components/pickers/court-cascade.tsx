@@ -1,12 +1,12 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { apiFetch } from "@/lib/api/client";
 import { INDIA_STATES } from "@/lib/courts/india-states";
 import { SearchableSelect } from "@/shared/components/forms/searchable-select";
 import { AsyncSearchSelect } from "@/shared/components/forms/async-search-select";
+import { Field } from "@/shared/components/forms/field";
 
 type CourtOption = { code: string; name: string };
 
@@ -182,10 +182,7 @@ export function CourtCascade({
         for more; choose Other to type any name not listed.
       </p>
       <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
-        <div className="grid min-w-0 gap-2">
-          <Label>
-            State <span className="text-destructive">*</span>
-          </Label>
+        <Field label={<>State <span className="text-destructive">*</span></>}>
           <SearchableSelect
             value={state}
             onChange={(name) => {
@@ -203,12 +200,9 @@ export function CourtCascade({
             placeholder="Select state"
             searchPlaceholder="Search state…"
           />
-        </div>
+        </Field>
 
-        <div className="grid min-w-0 gap-2">
-          <Label>
-            District <span className="text-destructive">*</span>
-          </Label>
+        <Field label={<>District <span className="text-destructive">*</span></>}>
           {customDistrict ? (
             <Input
               className="h-11"
@@ -278,12 +272,9 @@ export function CourtCascade({
               Back to list
             </button>
           ) : null}
-        </div>
+        </Field>
 
-        <div className="grid min-w-0 gap-2">
-          <Label>
-            City / court complex <span className="text-destructive">*</span>
-          </Label>
+        <Field label={<>City / court complex <span className="text-destructive">*</span></>}>
           {customDistrict || customCity ? (
             <Input
               className="h-11"
@@ -346,12 +337,9 @@ export function CourtCascade({
               Back to list
             </button>
           ) : null}
-        </div>
+        </Field>
 
-        <div className="grid min-w-0 gap-2">
-          <Label>
-            Court <span className="text-destructive">*</span>
-          </Label>
+        <Field label={<>Court <span className="text-destructive">*</span></>}>
           {customDistrict || customCity || customCourt ? (
             <Input
               className="h-11"
@@ -409,7 +397,7 @@ export function CourtCascade({
               Back to list
             </button>
           ) : null}
-        </div>
+        </Field>
       </div>
     </div>
   );

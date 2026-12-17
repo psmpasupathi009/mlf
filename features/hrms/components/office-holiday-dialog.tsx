@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
@@ -14,11 +13,13 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogForm,
 } from "@/components/ui/dialog";
 import { apiFetch, getErrorMessage } from "@/lib/api/client";
 import { DatePicker } from "@/shared/components/forms/date-picker";
 import { FormError } from "@/shared/components/feedback/form-error";
 import type { OfficeHolidaySummary } from "@/features/hrms/lib/office-holiday";
+import { Field } from "@/shared/components/forms/field";
 
 type OfficeHolidayDialogProps = {
   open: boolean;
@@ -134,26 +135,23 @@ export function OfficeHolidayDialog({
               : "All staff will be notified and this day will be closed for check-in and booking. Court diary is unchanged."}
           </DialogDescription>
         </DialogHeader>
+        <DialogForm onSubmit={handleSubmit}>
         <DialogBody className="grid gap-4">
-          <div className="grid gap-2">
-            <Label htmlFor="holiday-title">Title</Label>
+          <Field label="Title" htmlFor="holiday-title" required>
             <Input
               id="holiday-title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Diwali, Office closed"
             />
-          </div>
-          <div className="grid gap-2">
-            <Label>From</Label>
+          </Field>
+          <Field label="From" required>
             <DatePicker value={fromDate} onChange={handleFromChange} />
-          </div>
-          <div className="grid gap-2">
-            <Label>To</Label>
+          </Field>
+          <Field label="To" required>
             <DatePicker value={toDate} onChange={setToDate} />
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="holiday-notes">Notes (optional)</Label>
+          </Field>
+          <Field label="Notes" htmlFor="holiday-notes" optional>
             <Textarea
               id="holiday-notes"
               value={notes}
@@ -161,7 +159,7 @@ export function OfficeHolidayDialog({
               rows={2}
               placeholder="Optional detail for staff"
             />
-          </div>
+          </Field>
           <FormError>{error}</FormError>
         </DialogBody>
         <DialogFooter>
@@ -173,7 +171,7 @@ export function OfficeHolidayDialog({
           >
             Cancel
           </Button>
-          <Button type="button" onClick={handleSubmit} disabled={busy}>
+          <Button type="submit" loading={busy}>
             {busy
               ? "Saving…"
               : editing
@@ -181,6 +179,7 @@ export function OfficeHolidayDialog({
                 : "Save holiday"}
           </Button>
         </DialogFooter>
+        </DialogForm>
       </DialogContent>
     </Dialog>
   );

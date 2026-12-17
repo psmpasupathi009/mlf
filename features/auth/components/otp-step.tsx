@@ -8,6 +8,7 @@ import {
   InputOTPSlot,
 } from "@/components/ui/input-otp";
 import { OTP_LENGTH } from "@/lib/auth/constants";
+import { FormError } from "@/shared/components/feedback/form-error";
 
 type OtpStepProps = {
   otp: string;
@@ -76,9 +77,7 @@ export function OtpStep({
           </InputOTPGroup>
         </InputOTP>
         {error ? (
-          <p className="text-sm text-destructive" role="alert">
-            {error}
-          </p>
+          <FormError>{error}</FormError>
         ) : null}
       </div>
 

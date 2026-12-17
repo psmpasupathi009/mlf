@@ -18,6 +18,7 @@ import { apiFetch, getErrorMessage } from "@/lib/api/client";
 import type { DefaultCourt } from "@/lib/hearings/court-key";
 import type { CoverAdvocate } from "@/features/court-roster/lib/effective-cover";
 import { cn } from "@/lib/utils/cn";
+import { FormError } from "@/shared/components/feedback/form-error";
 
 type AdvocateOption = {
   unitId: string;
@@ -262,7 +263,7 @@ export function EditPermanentDialog({
             </Button>
           </div>
 
-          {error ? <p className="text-sm text-destructive">{error}</p> : null}
+          {error ? <FormError>{error}</FormError> : null}
           {hint ? (
             <p className="text-sm text-muted-foreground">
               {hint}{" "}

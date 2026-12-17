@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogBody,
@@ -16,6 +15,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { apiFetch, getErrorMessage } from "@/lib/api/client";
+import { FormError } from "@/shared/components/feedback/form-error";
+import { Field } from "@/shared/components/forms/field";
 
 type Linked = {
   payments: number;
@@ -103,13 +104,11 @@ export function DeleteCaseDialog({
         </DialogHeader>
         <DialogBody className="space-y-3 text-sm">
           {checkError ? (
-            <p className="text-destructive">{checkError}</p>
+            <FormError>{checkError}</FormError>
           ) : !check || !l ? (
             <p className="text-muted-foreground">Checking linked records…</p>
           ) : !check.canDelete ? (
-            <p className="rounded-xl border border-destructive/40 bg-destructive/5 px-3 py-2.5 text-destructive">
-              {check.blockedReason}
-            </p>
+            <FormError>{check.blockedReason}</FormError>
           ) : (
             <>
               <ul className="space-y-1 rounded-xl border border-border/80 bg-muted/25 px-3 py-2.5 text-muted-foreground">
@@ -124,10 +123,7 @@ export function DeleteCaseDialog({
                 </li>
                 <li>The record is kept in the database (not erased).</li>
               </ul>
-              <div className="space-y-2">
-                <Label htmlFor="delete-case-confirm">
-                  Type <span className="font-mono font-semibold">{caseUnitId}</span> to confirm
-                </Label>
+              <Field label={<>Type <span className="font-mono font-semibold">{caseUnitId}</span> to confirm</>} htmlFor="delete-case-confirm">
                 <Input
                   id="delete-case-confirm"
                   value={typed}
@@ -135,7 +131,7 @@ export function DeleteCaseDialog({
                   autoComplete="off"
                   placeholder={caseUnitId}
                 />
-              </div>
+              </Field>
             </>
           )}
         </DialogBody>

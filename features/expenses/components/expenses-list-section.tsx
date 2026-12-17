@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Briefcase, Building2, MoreHorizontal, Paperclip } from "lucide-react";
+import { Briefcase, Building2, MoreHorizontal, Paperclip, Receipt } from "lucide-react";
 import { PaginationBar } from "@/shared/components/data/pagination-bar";
 import { EmptyState } from "@/shared/components/feedback/empty-state";
 import { Button } from "@/components/ui/button";
@@ -142,7 +142,7 @@ export function ExpensesListSection({
 
   if (!loading && rows.length === 0) {
     return (
-      <EmptyState
+      <EmptyState icon={Receipt}
         title={hasActiveFilters ? "No matching expenses" : "No expenses yet"}
         description={
           hasActiveFilters

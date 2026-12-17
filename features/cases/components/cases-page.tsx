@@ -10,7 +10,7 @@ import { PaginationBar } from "@/shared/components/data/pagination-bar";
 import { EmptyState } from "@/shared/components/feedback/empty-state";
 import { UnitIdBadge } from "@/shared/components/data/unit-id-badge";
 import { ImportDialog } from "@/shared/components/data/import-dialog";
-import { MoreHorizontal, LayoutList, Columns3 } from "lucide-react";
+import { MoreHorizontal, LayoutList, Columns3, Briefcase } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -435,12 +435,12 @@ export function CasesPage({ user }: { user: PublicUser }) {
 
       {view === "board" && !clientPortal ? (
         caseType === "all" ? (
-          <EmptyState
+          <EmptyState icon={Briefcase}
             title="Select a case type"
             description="The board shows court status columns for one case type (CC, OS, Bail, …). Pick a type above, then drag cards to the next step."
           />
         ) : !loading && rows.length === 0 ? (
-          <EmptyState
+          <EmptyState icon={Briefcase}
             title={`No ${caseType} cases`}
             description="No cases for this type match the current filters. Try another type or clear filters."
             action={
@@ -470,7 +470,7 @@ export function CasesPage({ user }: { user: PublicUser }) {
           />
         )
       ) : !loading && rows.length === 0 ? (
-        <EmptyState
+        <EmptyState icon={Briefcase}
           title={
             quick === "today"
               ? "No hearings today"

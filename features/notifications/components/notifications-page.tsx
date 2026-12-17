@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCheck, ChevronRight } from "lucide-react";
+import { CheckCheck, ChevronRight, Bell } from "lucide-react";
 import { PageHeader } from "@/shared/components/data/page-header";
 import { EmptyState } from "@/shared/components/feedback/empty-state";
 import { FilterChipGroup } from "@/shared/components/data/filter-chip-group";
@@ -130,7 +130,7 @@ export function NotificationsPage() {
       {loading && items.length === 0 ? (
         <div className="h-52 animate-pulse rounded-xl border border-border/80 bg-card" />
       ) : items.length === 0 ? (
-        <EmptyState
+        <EmptyState icon={Bell}
           title={
             filter === "unread"
               ? "No unread notifications"

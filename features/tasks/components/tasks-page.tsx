@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { Download, Eye, MoreHorizontal, Pencil, Plus, X } from "lucide-react";
+import { Download, Eye, MoreHorizontal, Pencil, Plus, X, ListChecks } from "lucide-react";
 import { PageHeader } from "@/shared/components/data/page-header";
 import { DataToolbar } from "@/shared/components/data/data-toolbar";
 import { EmptyState } from "@/shared/components/feedback/empty-state";
@@ -412,7 +412,7 @@ export function TasksPage({ user }: { user: PublicUser }) {
               ))}
             </div>
           ) : rows.length === 0 ? (
-            <EmptyState
+            <EmptyState icon={ListChecks}
               title={
                 tab === "completed"
                   ? "No completed work"

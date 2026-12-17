@@ -11,6 +11,7 @@ import {
   leaveDays,
 } from "@/features/hrms/components/hrms-page-helpers";
 import { istDateKey } from "@/lib/utils/ist";
+import { CalendarCheck } from "lucide-react";
 
 export type OfficeHolidaysSectionProps = {
   loading: boolean;
@@ -59,7 +60,7 @@ export function OfficeHolidaysSection({
               <Skeleton className="h-12 w-full" />
             </div>
           ) : holidays.length === 0 ? (
-            <EmptyState
+            <EmptyState icon={CalendarCheck}
               compact
               title="No office holidays"
               description={

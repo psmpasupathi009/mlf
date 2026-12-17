@@ -31,6 +31,7 @@ import {
   formatTime,
   LocationLink,
 } from "@/features/hrms/components/hrms-page-helpers";
+import { Field } from "@/shared/components/forms/field";
 
 export type AttendanceExportScope = "all" | "selected";
 
@@ -330,14 +331,12 @@ export function AttendanceHistorySection({
         </div>
         {historyPeriod === "custom" ? (
           <div className="grid gap-3 sm:grid-cols-2 sm:max-w-md">
-            <div className="grid gap-1.5">
-              <Label>From</Label>
+            <Field label="From">
               <DatePicker value={customFrom} onChange={onCustomFromChange} />
-            </div>
-            <div className="grid gap-1.5">
-              <Label>To</Label>
+            </Field>
+            <Field label="To">
               <DatePicker value={customTo} onChange={onCustomToChange} />
-            </div>
+            </Field>
           </div>
         ) : null}
       </CardHeader>

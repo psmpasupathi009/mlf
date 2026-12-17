@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
@@ -39,6 +38,7 @@ import {
   TaskStatusBadge,
   shortDay,
 } from "@/features/tasks/components/task-badges";
+import { Field } from "@/shared/components/forms/field";
 
 type Props = {
   open: boolean;
@@ -203,8 +203,7 @@ export function TaskDetailDialog({
 
             {canUpdate && !isClosed ? (
               <div className="grid gap-3 rounded-xl border border-border/80 bg-muted/20 p-3">
-                <div className="grid gap-2">
-                  <Label>Status</Label>
+                <Field label="Status">
                   <Select value={status} onValueChange={(v) => setStatus(v as TaskStatus)}>
                     <SelectTrigger className="h-11">
                       <SelectValue />
@@ -217,9 +216,8 @@ export function TaskDetailDialog({
                       ))}
                     </SelectContent>
                   </Select>
-                </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="task-progress">Progress note</Label>
+                </Field>
+                <Field label="Progress note" htmlFor="task-progress">
                   <Textarea
                     id="task-progress"
                     value={progressNote}
@@ -231,9 +229,8 @@ export function TaskDetailDialog({
                         : "What has been done so far?"
                     }
                   />
-                </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="task-remarks">Remarks (optional)</Label>
+                </Field>
+                <Field label="Remarks" htmlFor="task-remarks" optional>
                   <Textarea
                     id="task-remarks"
                     value={remarks}
@@ -241,7 +238,7 @@ export function TaskDetailDialog({
                     rows={2}
                     placeholder="Blockers, waiting on someone, etc."
                   />
-                </div>
+                </Field>
                 <FormError>{error}</FormError>
               </div>
             ) : null}
@@ -294,7 +291,7 @@ export function TaskDetailDialog({
             Close
           </Button>
           {canUpdate && !isClosed ? (
-            <Button type="button" onClick={() => void submit()} disabled={busy || !dirty}>
+            <Button type="button" onClick={() => void submit()} loading={busy} disabled={!dirty}>
               {busy ? "Saving…" : "Save update"}
             </Button>
           ) : null}

@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { apiFetch, getErrorMessage } from "@/lib/api/client";
 import type { PublicUser } from "@/lib/auth/session";
+import { FormError } from "@/shared/components/feedback/form-error";
 
 async function cropToBlob(
   imageSrc: string,
@@ -202,7 +203,7 @@ export function ProfilePhotoCropDialog({
               </Button>
             </>
           )}
-          {error ? <p className="text-sm text-destructive">{error}</p> : null}
+          {error ? <FormError>{error}</FormError> : null}
         </DialogBody>
 
         <DialogFooter>
@@ -217,7 +218,7 @@ export function ProfilePhotoCropDialog({
           <Button
             type="button"
             onClick={handleUpload}
-            disabled={busy || !src}
+            loading={busy} disabled={!src}
           >
             {busy ? "Uploading…" : "Save photo"}
           </Button>

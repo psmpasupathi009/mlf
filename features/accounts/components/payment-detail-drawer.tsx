@@ -18,8 +18,8 @@ import type { DocumentSummary } from "@/features/documents/server/serialize";
 import { UploadDocumentDialog } from "@/features/documents/components/upload-document-dialog";
 import { DatePicker } from "@/shared/components/forms/date-picker";
 import { UnitIdBadge } from "@/shared/components/data/unit-id-badge";
-import { Label } from "@/components/ui/label";
 import { istDateKey, istDisplayDate } from "@/lib/utils/ist";
+import { Field } from "@/shared/components/forms/field";
 
 type ActivityItem = {
   action: string;
@@ -325,10 +325,9 @@ export function PaymentDetailDrawer({
                         Confirm the paid-on date for the cash register.
                       </p>
                     </div>
-                    <div className="grid gap-2">
-                      <Label>Paid on</Label>
+                    <Field label="Paid on">
                       <DatePicker value={markPaidOn} onChange={setMarkPaidOn} />
-                    </div>
+                    </Field>
                     <div className="flex flex-wrap gap-2">
                       <Button
                         type="button"

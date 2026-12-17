@@ -14,6 +14,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogForm,
 } from "@/components/ui/dialog";
 import { apiFetch, getErrorMessage } from "@/lib/api/client";
 import { ClientPicker } from "@/features/clients/components/client-picker";
@@ -28,6 +29,8 @@ import {
 import type { PaymentSummary } from "@/features/accounts/server/serialize";
 import { istDateKey } from "@/lib/utils/ist";
 import { rupee } from "@/features/accounts/components/accounts-page-helpers";
+import { FormError } from "@/shared/components/feedback/form-error";
+import { Field } from "@/shared/components/forms/field";
 
 const PAYMENT_STATUS_OPTIONS = [
   { value: "pending", label: "Pending" },
@@ -245,6 +248,8 @@ export function PaymentFormDialog({
           </DialogDescription>
         </DialogHeader>
 
+        <DialogForm onSubmit={handleSubmit}>
+
         <DialogBody className="grid min-w-0 gap-4">
           {!isEdit ? (
             <ClientPicker value={client} onChange={setClient} />
@@ -263,8 +268,7 @@ export function PaymentFormDialog({
               <p className="text-sm text-navy">{caseUnitId || "—"}</p>
             </div>
           ) : (
-            <div className="grid min-w-0 gap-2">
-              <Label htmlFor="pay-case">Case ID (optional)</Label>
+            <Field label="Case ID" htmlFor="pay-case" optional>
               <Input
                 id="pay-case"
                 value={caseUnitId}
@@ -280,32 +284,29 @@ export function PaymentFormDialog({
                     : null}
                 </p>
               ) : null}
-            </div>
+            </Field>
           )}
 
           <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="grid min-w-0 gap-2">
-              <Label>Purpose</Label>
+            <Field label="Purpose">
               <SearchableSelect
                 value={type}
                 onChange={setType}
                 options={purposeOptions}
                 placeholder="Purpose"
               />
-            </div>
-            <div className="grid min-w-0 gap-2">
-              <Label htmlFor="pay-amount">Amount (₹)</Label>
+            </Field>
+            <Field label="Amount (₹)" htmlFor="pay-amount" required>
               <Input
                 id="pay-amount"
                 type="number"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
               />
-            </div>
+            </Field>
           </div>
 
-          <div className="grid min-w-0 gap-2">
-            <Label>Status</Label>
+          <Field label="Status">
             <SearchableSelect
               value={status}
               onChange={(v) => {
@@ -316,28 +317,24 @@ export function PaymentFormDialog({
               options={PAYMENT_STATUS_OPTIONS}
               placeholder="Status"
             />
-          </div>
+          </Field>
 
           {status === "paid" ? (
-            <div className="grid min-w-0 gap-2">
-              <Label>Paid on</Label>
+            <Field label="Paid on" required={status === "paid"}>
               <DatePicker value={paidOn} onChange={setPaidOn} />
-            </div>
+            </Field>
           ) : null}
 
-          <div className="grid min-w-0 gap-2">
-            <Label htmlFor="pay-notes">
-              Notes{type === "other" ? " (required)" : ""}
-            </Label>
+          <Field label="Notes" htmlFor="pay-notes" required={type === "other"}>
             <Textarea
               id="pay-notes"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="e.g. consultation adjusted against advance"
             />
-          </div>
+          </Field>
 
-          {error ? <p className="text-sm text-destructive">{error}</p> : null}
+          {error ? <FormError>{error}</FormError> : null}
         </DialogBody>
 
         <DialogFooter>
@@ -348,10 +345,11 @@ export function PaymentFormDialog({
           >
             Cancel
           </Button>
-          <Button type="button" onClick={handleSubmit} disabled={busy}>
+          <Button type="submit" loading={busy}>
             {busy ? "Saving…" : isEdit ? "Save changes" : "Save entry"}
           </Button>
         </DialogFooter>
+        </DialogForm>
       </DialogContent>
     </Dialog>
   );

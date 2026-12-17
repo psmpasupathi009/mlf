@@ -13,6 +13,7 @@ import {
   type FilingChecklistState,
 } from "@/config/company/case-pipeline";
 import type { CaseSummary } from "@/features/cases/server/serialize";
+import { Field } from "@/shared/components/forms/field";
 
 type Props = {
   caseItem: CaseSummary;
@@ -100,8 +101,7 @@ export function CaseFilingChecklist({ caseItem, canEdit, onUpdated }: Props) {
         </ul>
 
         {returned ? (
-          <div className="space-y-1.5">
-            <Label htmlFor="return-reason">Return / defect reason</Label>
+          <Field label="Return / defect reason" htmlFor="return-reason">
             <Input
               id="return-reason"
               defaultValue={
@@ -118,7 +118,7 @@ export function CaseFilingChecklist({ caseItem, canEdit, onUpdated }: Props) {
                 }
               }}
             />
-          </div>
+          </Field>
         ) : null}
 
         <div className="flex items-center gap-2.5 border-t border-border/60 pt-3">

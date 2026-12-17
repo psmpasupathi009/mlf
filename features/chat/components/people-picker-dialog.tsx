@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from "react";
 import { Check, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogContent,
@@ -20,6 +19,8 @@ import {
   CHAT_GROUP_NAME_MAX,
   type ChatContact,
 } from "@/features/chat/lib/types";
+import { FormError } from "@/shared/components/feedback/form-error";
+import { Field } from "@/shared/components/forms/field";
 
 type Mode =
   | { kind: "direct" }
@@ -136,10 +137,7 @@ export function PeoplePickerDialog({
 
         <div className="grid min-h-0 gap-3 overflow-y-auto px-4 py-3 sm:px-5">
           {mode.kind === "group" ? (
-            <div className="grid gap-2">
-              <Label htmlFor="chat-group-name">
-                Group name <span className="text-destructive">*</span>
-              </Label>
+            <Field label="Group name" required htmlFor="chat-group-name">
               <Input
                 id="chat-group-name"
                 className="h-11"
@@ -148,7 +146,7 @@ export function PeoplePickerDialog({
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Advocates team"
               />
-            </div>
+            </Field>
           ) : null}
 
           <div className="relative">
@@ -214,7 +212,7 @@ export function PeoplePickerDialog({
           </ul>
 
           {localError || error ? (
-            <p className="text-sm text-destructive">{localError || error}</p>
+            <FormError>{localError || error}</FormError>
           ) : null}
         </div>
 

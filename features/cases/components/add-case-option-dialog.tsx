@@ -15,6 +15,8 @@ import {
 } from "@/components/ui/dialog";
 import { apiFetch, getErrorMessage } from "@/lib/api/client";
 import type { CaseOptionDto } from "@/features/cases/lib/case-options";
+import { FormError } from "@/shared/components/feedback/form-error";
+import { Field } from "@/shared/components/forms/field";
 
 type Props = {
   open: boolean;
@@ -117,8 +119,7 @@ export function AddCaseOptionDialog({
             />
           </div>
           {isType ? (
-            <div className="grid gap-2">
-              <Label htmlFor="cso-label">Full name (optional)</Label>
+            <Field label="Full name" htmlFor="cso-label" optional>
               <Input
                 id="cso-label"
                 className="h-11"
@@ -127,9 +128,9 @@ export function AddCaseOptionDialog({
                 onChange={(e) => setLabel(e.target.value)}
                 placeholder="e.g. RCOP — Rent Control O.P."
               />
-            </div>
+            </Field>
           ) : null}
-          {error ? <p className="text-sm text-destructive">{error}</p> : null}
+          {error ? <FormError>{error}</FormError> : null}
           <button type="submit" hidden />
         </form>
         <DialogFooter className="border-t border-border/80 bg-muted/30 px-4 py-3 sm:px-5">

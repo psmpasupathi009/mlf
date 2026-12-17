@@ -4,7 +4,7 @@ import { Fragment, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { CalendarPlus, MoreHorizontal, X } from "lucide-react";
+import { CalendarPlus, MoreHorizontal, X, Gavel } from "lucide-react";
 import { PageHeader } from "@/shared/components/data/page-header";
 import { DataToolbar } from "@/shared/components/data/data-toolbar";
 import { PaginationBar } from "@/shared/components/data/pagination-bar";
@@ -384,7 +384,7 @@ export function HearingsPage({ user }: { user: PublicUser }) {
       />
 
       {!loading && rows.length === 0 ? (
-        <EmptyState
+        <EmptyState icon={Gavel}
           title={
             range === "today"
               ? "No hearings today"

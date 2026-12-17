@@ -2,14 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import {
-  CalendarDays,
-  MoreHorizontal,
-  Plus,
-  Search,
-  UserRound,
-  Users,
-} from "lucide-react";
+import { CalendarDays, MoreHorizontal, Plus, Search, UserRound, Users, Scale } from "lucide-react";
 import { PageHeader } from "@/shared/components/data/page-header";
 import { DataToolbar } from "@/shared/components/data/data-toolbar";
 import { EmptyState } from "@/shared/components/feedback/empty-state";
@@ -381,7 +374,7 @@ export function CourtRosterPage({ user }: { user: PublicUser }) {
 
       {!loading && filteredRows.length === 0 ? (
         debouncedSearch || view !== "all" ? (
-          <EmptyState
+          <EmptyState icon={Scale}
             title="No courts match"
             description="Try clearing search or switching the filter chips above."
             action={
@@ -398,7 +391,7 @@ export function CourtRosterPage({ user }: { user: PublicUser }) {
             }
           />
         ) : (
-          <EmptyState
+          <EmptyState icon={Scale}
             title="No courts on the roster yet"
             description="Add default courts on advocate employees, or assign a temporary cover to start the roster."
             action={

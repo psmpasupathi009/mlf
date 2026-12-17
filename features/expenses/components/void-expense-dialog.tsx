@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { apiFetch, getErrorMessage } from "@/lib/api/client";
+import { FormError } from "@/shared/components/feedback/form-error";
 
 export function VoidExpenseDialog({
   open,
@@ -72,7 +73,7 @@ export function VoidExpenseDialog({
             value={reason}
             onChange={(e) => setReason(e.target.value)}
           />
-          {error ? <p className="text-sm text-destructive">{error}</p> : null}
+          {error ? <FormError>{error}</FormError> : null}
         </DialogBody>
         <DialogFooter>
           <Button
@@ -86,7 +87,7 @@ export function VoidExpenseDialog({
             type="button"
             variant="destructive"
             onClick={handleSubmit}
-            disabled={busy}
+            loading={busy}
           >
             {busy ? "Voiding…" : "Void entry"}
           </Button>

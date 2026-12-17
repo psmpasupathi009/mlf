@@ -7,7 +7,6 @@ import { FilterChipGroup } from "@/shared/components/data/filter-chip-group";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
 import { FormError } from "@/shared/components/feedback/form-error";
 import type { PeriodPreset } from "@/features/accounts/lib/period";
 import {
@@ -17,6 +16,7 @@ import {
   settlementBadge,
   type FeeSummary,
 } from "@/features/accounts/components/accounts-page-helpers";
+import { Field } from "@/shared/components/forms/field";
 
 export type AccountsFiltersSectionProps = {
   period: PeriodPreset;
@@ -80,14 +80,12 @@ export function AccountsFiltersSection({
       {period === "custom" ? (
         <Card>
           <CardContent className="grid gap-4 p-4 sm:grid-cols-2">
-            <div className="grid min-w-0 gap-2">
-              <Label>From</Label>
+            <Field label="From">
               <DatePicker value={customFrom} onChange={onCustomFromChange} />
-            </div>
-            <div className="grid min-w-0 gap-2">
-              <Label>To</Label>
+            </Field>
+            <Field label="To">
               <DatePicker value={customTo} onChange={onCustomToChange} />
-            </div>
+            </Field>
             {!customRangeReady ? (
               <p className="text-sm text-muted-foreground sm:col-span-2">
                 Pick both From and To dates to filter the register.

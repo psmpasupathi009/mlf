@@ -2,14 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import {
-  ArrowLeft,
-  ArrowRight,
-  MapPin,
-  Pencil,
-  Trash2,
-  Wallet,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, MapPin, Pencil, Trash2, Wallet, Briefcase } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/shared/components/data/page-header";
 import { UnitIdBadge } from "@/shared/components/data/unit-id-badge";
@@ -141,7 +134,7 @@ export function CaseDetailPage({
 
   if (!detail) {
     return (
-      <EmptyState
+      <EmptyState icon={Briefcase}
         title="Case not found"
         description="It may have been removed."
         action={

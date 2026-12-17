@@ -50,6 +50,8 @@ import {
   CUSTOM_CASE_TYPE_GROUP,
   type CaseOptionDto,
 } from "@/features/cases/lib/case-options";
+import { FormError } from "@/shared/components/feedback/form-error";
+import { Field } from "@/shared/components/forms/field";
 
 const CASE_TYPE_OPTIONS = CASE_TYPE_GROUPS.flatMap((g) =>
   g.types.map((t) => ({ value: t.value, label: t.label, group: g.group }))
@@ -443,10 +445,7 @@ export function CaseFormDialog({
               description="Type is required — status list follows the case type"
             >
               <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-1 xl:grid-cols-2">
-                <div className="grid min-w-0 gap-2">
-                  <Label>
-                    Case type <span className="text-destructive">*</span>
-                  </Label>
+                <Field label="Case type" required>
                   <div className="flex min-w-0 gap-2">
                     <div className="min-w-0 flex-1">
                       <SearchableSelect
@@ -463,9 +462,8 @@ export function CaseFormDialog({
                       onClick={() => setAddKind("case_type")}
                     />
                   </div>
-                </div>
-                <div className="grid min-w-0 gap-2">
-                  <Label>Status</Label>
+                </Field>
+                <Field label="Status">
                   <div className="flex min-w-0 gap-2">
                     <div className="min-w-0 flex-1">
                       <SearchableSelect
@@ -489,7 +487,7 @@ export function CaseFormDialog({
                       disabled={!caseType}
                     />
                   </div>
-                </div>
+                </Field>
               </div>
             </Section>
 
@@ -499,8 +497,7 @@ export function CaseFormDialog({
               className="md:col-span-2"
             >
               <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                <div className="grid gap-2">
-                  <Label htmlFor="cs-number">Court case number</Label>
+                <Field label="Court case number" htmlFor="cs-number">
                   <Input
                     id="cs-number"
                     className="h-11"
@@ -511,9 +508,8 @@ export function CaseFormDialog({
                   <p className="text-xs text-muted-foreground">
                     Same number is fine for a different case type or year.
                   </p>
-                </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="cs-filing-no">Filing number</Label>
+                </Field>
+                <Field label="Filing number" htmlFor="cs-filing-no">
                   <Input
                     id="cs-filing-no"
                     className="h-11"
@@ -521,9 +517,8 @@ export function CaseFormDialog({
                     onChange={(e) => setFilingNumber(e.target.value)}
                     placeholder="Before registration"
                   />
-                </div>
-                <div className="grid gap-2">
-                  <Label>Year</Label>
+                </Field>
+                <Field label="Year">
                   <SelectOrOther
                     value={caseYear}
                     onChange={setCaseYear}
@@ -531,7 +526,7 @@ export function CaseFormDialog({
                     placeholder="Select year"
                     otherPlaceholder="YYYY"
                   />
-                </div>
+                </Field>
                 <div className="grid gap-2 sm:col-span-2 xl:col-span-2">
                   <Label htmlFor="cs-cnr">CNR (eCourts)</Label>
                   <Input
@@ -551,8 +546,7 @@ export function CaseFormDialog({
               description="Our side, opposite party, acts, advocate"
             >
               <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-1 xl:grid-cols-2">
-                <div className="grid gap-2">
-                  <Label>Our client appears as</Label>
+                <Field label="Our client appears as">
                   <Select
                     value={ourSide || undefined}
                     onValueChange={setOurSide}
@@ -568,9 +562,8 @@ export function CaseFormDialog({
                       ))}
                     </SelectContent>
                   </Select>
-                </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="cs-opposing">Opposite party</Label>
+                </Field>
+                <Field label="Opposite party" htmlFor="cs-opposing">
                   <Input
                     id="cs-opposing"
                     className="h-11"
@@ -578,7 +571,7 @@ export function CaseFormDialog({
                     onChange={(e) => setOpposingParty(e.target.value)}
                     placeholder="Respondent / accused"
                   />
-                </div>
+                </Field>
                 <div className="grid gap-2 sm:col-span-2 md:col-span-1 xl:col-span-2">
                   <Label>Under acts / sections</Label>
                   <SelectOrOther
@@ -589,8 +582,7 @@ export function CaseFormDialog({
                     otherPlaceholder="e.g. Sec 138 NI Act · IPC 420"
                   />
                 </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="cs-ps">Police station</Label>
+                <Field label="Police station" htmlFor="cs-ps">
                   <Input
                     id="cs-ps"
                     className="h-11"
@@ -598,17 +590,15 @@ export function CaseFormDialog({
                     onChange={(e) => setPoliceStation(e.target.value)}
                     placeholder="Criminal matters"
                   />
-                </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="cs-fir">FIR / Crime number</Label>
+                </Field>
+                <Field label="FIR / Crime number" htmlFor="cs-fir" optional>
                   <Input
                     id="cs-fir"
                     className="h-11"
                     value={firNumber}
                     onChange={(e) => setFirNumber(e.target.value)}
-                    placeholder="Optional"
                   />
-                </div>
+                </Field>
                 <div className="grid gap-2 sm:col-span-2 md:col-span-1 xl:col-span-2">
                   <Label>
                     Primary advocate{" "}
@@ -661,16 +651,13 @@ export function CaseFormDialog({
               className="md:col-span-2"
             >
               <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-                <div className="grid min-w-0 gap-2">
-                  <Label>Filing date</Label>
+                <Field label="Filing date">
                   <DatePicker value={filingDate} onChange={setFilingDate} />
-                </div>
-                <div className="grid min-w-0 gap-2">
-                  <Label>Next hearing</Label>
+                </Field>
+                <Field label="Next hearing">
                   <DatePicker value={nextHearingAt} onChange={setNextHearingAt} />
-                </div>
-                <div className="grid min-w-0 gap-2">
-                  <Label htmlFor="cs-fee">Case fee (₹) *</Label>
+                </Field>
+                <Field label="Case fee (₹)" htmlFor="cs-fee" required>
                   <Input
                     id="cs-fee"
                     type="number"
@@ -680,16 +667,15 @@ export function CaseFormDialog({
                     onChange={(e) => setAgreedFee(e.target.value)}
                     placeholder="Total agreed fee"
                   />
-                </div>
-                <div className="grid min-w-0 gap-2">
-                  <Label htmlFor="cs-notes">Notes</Label>
+                </Field>
+                <Field label="Notes" htmlFor="cs-notes">
                   <Input
                     id="cs-notes"
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                     placeholder="Brief facts"
                   />
-                </div>
+                </Field>
               </div>
               <p className="text-xs text-muted-foreground">
                 Documents (vakalatnama, petition, judgment…) upload on the case
@@ -699,7 +685,7 @@ export function CaseFormDialog({
           </div>
 
           {error ? (
-            <p className="mt-4 text-sm text-destructive">{error}</p>
+            <FormError className="mt-4">{error}</FormError>
           ) : null}
         </div>
 
@@ -716,7 +702,7 @@ export function CaseFormDialog({
             >
               Cancel
             </Button>
-            <Button type="button" onClick={handleSubmit} disabled={busy}>
+            <Button type="button" onClick={handleSubmit} loading={busy}>
               {busy
                 ? "Saving…"
                 : isEdit

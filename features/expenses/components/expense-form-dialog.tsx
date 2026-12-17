@@ -5,7 +5,6 @@ import { Briefcase, Building2, FileText, Paperclip, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
@@ -15,9 +14,11 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogForm,
 } from "@/components/ui/dialog";
 import { apiFetch, getErrorMessage } from "@/lib/api/client";
 import { DatePicker } from "@/shared/components/forms/date-picker";
+import { Field } from "@/shared/components/forms/field";
 import {
   EXPENSE_PAYMENT_MODE_OPTIONS,
   categoriesForKind,
@@ -29,6 +30,7 @@ import { CasePicker } from "@/features/cases/components/case-picker";
 import type { ExpenseSummary } from "@/features/expenses/server/serialize";
 import { istDateKey } from "@/lib/utils/ist";
 import { cn } from "@/lib/utils/cn";
+import { FormError } from "@/shared/components/feedback/form-error";
 
 const ACCEPT = "application/pdf,image/jpeg,image/png,image/webp";
 const MAX_MB = 10;
@@ -63,30 +65,6 @@ function Chip({
     >
       {children}
     </button>
-  );
-}
-
-function Field({
-  label,
-  hint,
-  htmlFor,
-  children,
-  className,
-}: {
-  label: string;
-  hint?: string;
-  htmlFor?: string;
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <div className={cn("grid min-w-0 gap-2", className)}>
-      <Label htmlFor={htmlFor} className="text-sm font-medium">
-        {label}
-        {hint ? <span className="ml-1 font-normal text-muted-foreground">{hint}</span> : null}
-      </Label>
-      {children}
-    </div>
   );
 }
 
@@ -263,6 +241,8 @@ export function ExpenseFormDialog({
           </DialogDescription>
         </DialogHeader>
 
+        <DialogForm onSubmit={handleSubmit}>
+
         <DialogBody className="grid min-w-0 gap-5">
           {/* 1. Office or Case */}
           {!defaultCase ? (
@@ -370,7 +350,7 @@ export function ExpenseFormDialog({
 
           {/* 5. Optional details */}
           <div className="grid min-w-0 gap-4 sm:grid-cols-2">
-            <Field label="Paid to" hint="(optional)" htmlFor="expense-vendor">
+            <Field label="Paid to" optional htmlFor="expense-vendor">
               <Input
                 id="expense-vendor"
                 value={vendor}
@@ -379,7 +359,7 @@ export function ExpenseFormDialog({
                 className="h-11"
               />
             </Field>
-            <Field label="Bill / receipt" hint="(optional)">
+            <Field label="Bill / receipt" optional>
               <input
                 ref={fileRef}
                 type="file"
@@ -437,7 +417,7 @@ export function ExpenseFormDialog({
             </Field>
           </div>
 
-          <Field label="Note" hint="(optional)" htmlFor="expense-description">
+          <Field label="Note" optional htmlFor="expense-description">
             <Textarea
               id="expense-description"
               value={description}
@@ -448,9 +428,7 @@ export function ExpenseFormDialog({
           </Field>
 
           {error ? (
-            <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
-              {error}
-            </p>
+            <FormError>{error}</FormError>
           ) : null}
         </DialogBody>
 
@@ -463,10 +441,11 @@ export function ExpenseFormDialog({
           >
             Cancel
           </Button>
-          <Button type="button" disabled={busy} onClick={() => void handleSubmit()}>
+          <Button type="submit" loading={busy}>
             {busy ? "Saving…" : isEdit ? "Save changes" : "Save expense"}
           </Button>
         </DialogFooter>
+        </DialogForm>
       </DialogContent>
     </Dialog>
   );

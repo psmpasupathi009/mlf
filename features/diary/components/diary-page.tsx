@@ -3,19 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import {
-  CalendarClock,
-  CheckSquare,
-  ChevronLeft,
-  ChevronRight,
-  Landmark,
-  MessageSquareWarning,
-  Phone,
-  Printer,
-  Scale,
-  Search,
-  Send,
-} from "lucide-react";
+import { CalendarClock, CheckSquare, ChevronLeft, ChevronRight, Landmark, MessageSquareWarning, Phone, Printer, Scale, Search, Send, BookOpen } from "lucide-react";
 import { toast } from "sonner";
 import { apiFetch, getErrorMessage } from "@/lib/api/client";
 import { PageHeader } from "@/shared/components/data/page-header";
@@ -713,7 +701,7 @@ export function DiaryPage({ user }: { user: PublicUser }) {
           </div>
         </div>
       ) : totalVisible === 0 ? (
-        <EmptyState
+        <EmptyState icon={BookOpen}
           title={q ? "No matches" : "Nothing on this day"}
           description={
             q

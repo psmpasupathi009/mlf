@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
@@ -13,12 +12,15 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogForm,
 } from "@/components/ui/dialog";
 import { apiFetch, getErrorMessage } from "@/lib/api/client";
 import { getHearingPurposeOptionsForCaseType } from "@/config/company/case-stages";
 import { SelectOrOther } from "@/shared/components/forms/select-or-other";
 import { DatePicker } from "@/shared/components/forms/date-picker";
 import { CasePicker } from "@/features/cases/components/case-picker";
+import { FormError } from "@/shared/components/feedback/form-error";
+import { Field } from "@/shared/components/forms/field";
 
 export function AddHearingDialog({
   open,
@@ -108,16 +110,15 @@ export function AddHearingDialog({
               : "Pick the case, then record its hearing date."}
           </DialogDescription>
         </DialogHeader>
+        <DialogForm onSubmit={handleSubmit}>
         <DialogBody className="grid gap-4">
           {!caseUnitId ? (
             <CasePicker label="Case" value={picked} onChange={setPicked} />
           ) : null}
-          <div className="grid gap-2">
-            <Label>Hearing date</Label>
+          <Field label="Hearing date" required>
             <DatePicker value={hearingDate} onChange={setHearingDate} />
-          </div>
-          <div className="grid gap-2">
-            <Label>Purpose</Label>
+          </Field>
+          <Field label="Purpose">
             <SelectOrOther
               value={purpose}
               onChange={setPurpose}
@@ -125,16 +126,15 @@ export function AddHearingDialog({
               placeholder="Select purpose"
               className="h-10"
             />
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="hr-notes">Notes</Label>
+          </Field>
+          <Field label="Notes" htmlFor="hr-notes">
             <Textarea
               id="hr-notes"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
             />
-          </div>
-          {error ? <p className="text-sm text-destructive">{error}</p> : null}
+          </Field>
+          {error ? <FormError>{error}</FormError> : null}
         </DialogBody>
         <DialogFooter>
           <Button
@@ -144,10 +144,11 @@ export function AddHearingDialog({
           >
             Cancel
           </Button>
-          <Button type="button" onClick={handleSubmit} disabled={busy}>
+          <Button type="submit" loading={busy}>
             {busy ? "Saving…" : "Add hearing"}
           </Button>
         </DialogFooter>
+        </DialogForm>
       </DialogContent>
     </Dialog>
   );

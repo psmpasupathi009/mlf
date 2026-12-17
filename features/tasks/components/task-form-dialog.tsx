@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
@@ -21,6 +20,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogForm,
 } from "@/components/ui/dialog";
 import { DatePicker } from "@/shared/components/forms/date-picker";
 import { FormError } from "@/shared/components/feedback/form-error";
@@ -34,6 +34,7 @@ import {
 } from "@/lib/validations/tasks.schema";
 import type { TaskPriority } from "@/features/tasks/lib/status";
 import { istDateKey } from "@/lib/utils/ist";
+import { Field } from "@/shared/components/forms/field";
 
 type TaskKind = (typeof OFFICE_TASK_KIND_OPTIONS)[number]["value"];
 
@@ -177,9 +178,9 @@ export function TaskFormDialog({ open, onOpenChange, task, onSaved }: Props) {
               : "The employee gets a notification and updates progress until it is completed."}
           </DialogDescription>
         </DialogHeader>
+        <DialogForm onSubmit={handleSubmit}>
         <DialogBody className="grid gap-4">
-          <div className="grid gap-2">
-            <Label htmlFor="task-title">Title</Label>
+          <Field label="Title" htmlFor="task-title" required>
             <Input
               id="task-title"
               value={title}
@@ -187,10 +188,9 @@ export function TaskFormDialog({ open, onOpenChange, task, onSaved }: Props) {
               placeholder="What needs doing?"
               className="h-11"
             />
-          </div>
+          </Field>
 
-          <div className="grid gap-2">
-            <Label htmlFor="task-description">Description</Label>
+          <Field label="Description" htmlFor="task-description">
             <Textarea
               id="task-description"
               value={description}
@@ -198,7 +198,7 @@ export function TaskFormDialog({ open, onOpenChange, task, onSaved }: Props) {
               rows={3}
               placeholder="Details of the work"
             />
-          </div>
+          </Field>
 
           {!isEdit ? (
             <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-border/80 bg-muted/30 px-3 py-3">
@@ -223,8 +223,7 @@ export function TaskFormDialog({ open, onOpenChange, task, onSaved }: Props) {
             </label>
           ) : null}
 
-          <div className="grid gap-2">
-            <Label>Assign to</Label>
+          <Field label="Assign to" required>
             <StaffPicker
               value={assignToAllStaff ? null : assigneeUnitId}
               selectedLabel={assignToAllStaff ? null : assigneeLabel}
@@ -236,11 +235,10 @@ export function TaskFormDialog({ open, onOpenChange, task, onSaved }: Props) {
               placeholder={assignToAllStaff ? "All staff selected" : "Select employee"}
               disabled={assignToAllStaff}
             />
-          </div>
+          </Field>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="grid gap-2">
-              <Label>Priority</Label>
+            <Field label="Priority">
               <Select value={priority} onValueChange={(v) => setPriority(v as TaskPriority)}>
                 <SelectTrigger className="h-11">
                   <SelectValue />
@@ -253,9 +251,8 @@ export function TaskFormDialog({ open, onOpenChange, task, onSaved }: Props) {
                   ))}
                 </SelectContent>
               </Select>
-            </div>
-            <div className="grid gap-2">
-              <Label>Type (optional)</Label>
+            </Field>
+            <Field label="Type" optional>
               <Select value={kind} onValueChange={(v) => setKind(v as TaskKind)}>
                 <SelectTrigger className="h-11">
                   <SelectValue />
@@ -268,16 +265,14 @@ export function TaskFormDialog({ open, onOpenChange, task, onSaved }: Props) {
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </Field>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="grid gap-2">
-              <Label>Start date</Label>
+            <Field label="Start date">
               <DatePicker value={startDate} onChange={setStartDate} />
-            </div>
-            <div className="grid gap-2">
-              <Label>Due date</Label>
+            </Field>
+            <Field label="Due date">
               <DatePicker value={dueDate} onChange={setDueDate} />
               {dueDate ? (
                 <Button
@@ -293,11 +288,10 @@ export function TaskFormDialog({ open, onOpenChange, task, onSaved }: Props) {
                   Optional — without it, the start date counts as the work day.
                 </p>
               )}
-            </div>
+            </Field>
           </div>
 
-          <div className="grid gap-2">
-            <Label htmlFor="task-instructions">Instructions (optional)</Label>
+          <Field label="Instructions" htmlFor="task-instructions" optional>
             <Textarea
               id="task-instructions"
               value={instructions}
@@ -305,7 +299,7 @@ export function TaskFormDialog({ open, onOpenChange, task, onSaved }: Props) {
               rows={2}
               placeholder="Any special instructions"
             />
-          </div>
+          </Field>
 
           <CasePicker value={caseLink} onChange={setCaseLink} />
 
@@ -320,7 +314,7 @@ export function TaskFormDialog({ open, onOpenChange, task, onSaved }: Props) {
           >
             Cancel
           </Button>
-          <Button type="button" onClick={() => void handleSubmit()} disabled={busy}>
+          <Button type="submit" loading={busy}>
             {busy
               ? "Saving…"
               : isEdit
@@ -330,6 +324,7 @@ export function TaskFormDialog({ open, onOpenChange, task, onSaved }: Props) {
                   : "Assign work"}
           </Button>
         </DialogFooter>
+        </DialogForm>
       </DialogContent>
     </Dialog>
   );

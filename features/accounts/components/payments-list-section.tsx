@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { MoreHorizontal } from "lucide-react";
+import { MoreHorizontal, Wallet } from "lucide-react";
 import { PaginationBar } from "@/shared/components/data/pagination-bar";
 import { EmptyState } from "@/shared/components/feedback/empty-state";
 import { UnitIdBadge } from "@/shared/components/data/unit-id-badge";
@@ -75,7 +75,7 @@ export function PaymentsListSection({
 
   if (!loading && rows.length === 0) {
     return (
-      <EmptyState
+      <EmptyState icon={Wallet}
         title={hasActiveFilters ? "No matching entries" : "No cash entries yet"}
         description={
           hasActiveFilters

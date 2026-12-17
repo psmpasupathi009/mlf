@@ -4,21 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import {
-  Briefcase,
-  CalendarPlus,
-  Check,
-  CheckCircle2,
-  Download,
-  MoreHorizontal,
-  Pencil,
-  Phone,
-  RefreshCw,
-  Search,
-  Video,
-  Building2,
-  X,
-} from "lucide-react";
+import { Briefcase, CalendarPlus, Check, CheckCircle2, Download, MoreHorizontal, Pencil, Phone, RefreshCw, Search, Video, Building2, X, CalendarDays } from "lucide-react";
 import { ImportDialog } from "@/shared/components/data/import-dialog";
 import { PageHeader } from "@/shared/components/data/page-header";
 import { PaginationBar } from "@/shared/components/data/pagination-bar";
@@ -561,7 +547,7 @@ export function AppointmentsPage({ user }: { user: PublicUser }) {
           ))}
         </div>
       ) : rows.length === 0 ? (
-        <EmptyState
+        <EmptyState icon={CalendarDays}
           title={
             range === "today" ? "No appointments today" : "No appointments"
           }

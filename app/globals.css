@@ -118,6 +118,33 @@
   --z-index-100: 100;
   --z-index-200: 200;
   --z-index-300: 300;
+  /* Lightweight enter animations (no tw-animate-css dependency) */
+  --animate-fade-in: mlf-fade-in 150ms ease-out;
+  --animate-pop-in: mlf-pop-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-drop-in: mlf-drop-in 140ms ease-out;
+  --animate-rise-in: mlf-rise-in 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-slide-in-right: mlf-slide-in-right 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-slide-in-left: mlf-slide-in-left 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes mlf-slide-in-right {
+  from { translate: 100% 0; }
+}
+@keyframes mlf-slide-in-left {
+  from { translate: -100% 0; }
+}
+
+@keyframes mlf-fade-in {
+  from { opacity: 0; }
+}
+@keyframes mlf-pop-in {
+  from { opacity: 0; scale: 0.97; }
+}
+@keyframes mlf-drop-in {
+  from { opacity: 0; scale: 0.98; translate: 0 -4px; }
+}
+@keyframes mlf-rise-in {
+  from { opacity: 0; translate: 0 6px; }
 }
 
 * {
@@ -126,6 +153,71 @@
 
 html {
   overflow-x: clip;
+  color-scheme: light;
+  scroll-behavior: smooth;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--gold) 35%, transparent);
+  color: inherit;
+}
+
+/* Visible keyboard focus everywhere, invisible for mouse users */
+:where(a, button, [role="button"], [tabindex]):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+:where(input, textarea, select, button[data-slot="select-trigger"]):focus-visible {
+  outline: none;
+}
+
+/* Thin, theme-aware scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--muted-foreground) 35%, transparent) transparent;
+}
+
+/* Hide number spinners — amounts / phone fields look cleaner */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+/* Browser autofill should not paint fields bright yellow/blue */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--foreground);
+  -webkit-box-shadow: 0 0 0 1000px var(--card) inset;
+  transition: background-color 9999s ease-in-out 0s;
+}
+
+h1, h2, h3 {
+  text-wrap: balance;
+}
+p {
+  text-wrap: pretty;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 body {

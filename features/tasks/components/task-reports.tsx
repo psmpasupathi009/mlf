@@ -7,7 +7,6 @@ import { PaginationBar } from "@/shared/components/data/pagination-bar";
 import { UnitIdBadge } from "@/shared/components/data/unit-id-badge";
 import { DatePicker } from "@/shared/components/forms/date-picker";
 import { Badge } from "@/components/ui/badge";
-import { Label } from "@/components/ui/label";
 import {
   Table,
   TableBody,
@@ -26,6 +25,7 @@ import {
   TaskStatusBadge,
   shortDay,
 } from "@/features/tasks/components/task-badges";
+import { Field } from "@/shared/components/forms/field";
 
 type Report = "employee" | "daily" | "overdue" | "checkout" | "assignment";
 
@@ -146,18 +146,15 @@ export function TaskReports() {
       <div className="grid gap-3 rounded-xl border border-border/80 bg-card p-3 sm:grid-cols-3">
         {usesRange ? (
           <>
-            <div className="grid gap-1.5">
-              <Label>{report === "daily" ? "Completed from" : "From"}</Label>
+            <Field label={report === "daily" ? "Completed from" : "From"}>
               <DatePicker value={from} onChange={setFrom} />
-            </div>
-            <div className="grid gap-1.5">
-              <Label>To</Label>
+            </Field>
+            <Field label="To">
               <DatePicker value={to} onChange={setTo} />
-            </div>
+            </Field>
           </>
         ) : null}
-        <div className="grid gap-1.5">
-          <Label>Employee</Label>
+        <Field label="Employee">
           <StaffPicker
             value={employee?.unitId ?? null}
             selectedLabel={employee?.label ?? null}
@@ -167,7 +164,7 @@ export function TaskReports() {
             clearLabel="All employees"
             className="h-10"
           />
-        </div>
+        </Field>
       </div>
       {from && to && from > to && usesRange ? (
         <p className="text-sm text-destructive">“From” must be on or before “To”.</p>

@@ -20,6 +20,7 @@ import { apiFetch, getErrorMessage } from "@/lib/api/client";
 import type { DefaultCourt } from "@/lib/hearings/court-key";
 import { CourtCascade } from "@/shared/components/pickers/court-cascade";
 import { cn } from "@/lib/utils/cn";
+import { FormError } from "@/shared/components/feedback/form-error";
 
 type AdvocateOption = {
   unitId: string;
@@ -347,7 +348,7 @@ export function AssignCoverDialog({
             </details>
           ) : null}
 
-          {error ? <p className="text-sm text-destructive">{error}</p> : null}
+          {error ? <FormError>{error}</FormError> : null}
         </div>
 
         <DialogFooter className="shrink-0 border-t border-border/80 px-3 py-3 sm:px-5">
@@ -357,7 +358,7 @@ export function AssignCoverDialog({
           <Button
             type="button"
             onClick={handleSubmit}
-            disabled={busy || !selectedUnitId || Boolean(courtCoveredBy) || loadingList}
+            loading={busy} disabled={!selectedUnitId || Boolean(courtCoveredBy) || loadingList}
           >
             {busy ? "Saving…" : "Assign cover"}
           </Button>

@@ -57,6 +57,7 @@ import type { OfficeTaskSummary } from "@/features/tasks/server/serialize";
 import type { CheckoutRequestSummary } from "@/features/hrms/server/checkout-request-serialize";
 import { CheckoutReasonDialog } from "@/features/hrms/components/checkout-reason-dialog";
 import { CheckoutApprovalsSection } from "@/features/hrms/components/checkout-approvals-section";
+import { Field } from "@/shared/components/forms/field";
 
 type HolidayList = {
   data: OfficeHolidaySummary[];
@@ -873,8 +874,7 @@ export function HrmsPage({ user }: { user: PublicUser }) {
             </DialogDescription>
           </DialogHeader>
           <DialogBody className="space-y-3">
-            <div className="space-y-2">
-              <Label htmlFor="checkin-notes">Note (optional)</Label>
+            <Field label="Note" htmlFor="checkin-notes" optional>
               <Textarea
                 id="checkin-notes"
                 value={checkInNotes}
@@ -882,7 +882,7 @@ export function HrmsPage({ user }: { user: PublicUser }) {
                 placeholder="e.g. At Gobichettipalayam court"
                 rows={3}
               />
-            </div>
+            </Field>
             <p className="rounded-xl border border-border/80 bg-muted/25 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
               Going to court or a client site for part of the day?{" "}
               <Link

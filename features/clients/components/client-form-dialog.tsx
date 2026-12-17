@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
@@ -31,6 +30,8 @@ import { SelectOrOther } from "@/shared/components/forms/select-or-other";
 import { SearchableSelect } from "@/shared/components/forms/searchable-select";
 import { LocationCascade } from "@/shared/components/pickers/location-cascade";
 import { cn } from "@/lib/utils/cn";
+import { FormError } from "@/shared/components/feedback/form-error";
+import { Field } from "@/shared/components/forms/field";
 
 type Props = {
   open: boolean;
@@ -215,19 +216,15 @@ export function ClientFormDialog({
                 description="As on petition / vakalat — name and parent or spouse"
               >
                 <div className="grid min-w-0 gap-3 md:grid-cols-2 md:gap-4">
-                  <div className="grid min-w-0 gap-2 md:col-span-2">
-                    <Label htmlFor="cl-name">
-                      Full name <span className="text-destructive">*</span>
-                    </Label>
+                  <Field label="Full name" required htmlFor="cl-name" className="md:col-span-2">
                     <Input
                       id="cl-name"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="As in petition / ID"
                     />
-                  </div>
-                  <div className="grid min-w-0 gap-2">
-                    <Label>Relation</Label>
+                  </Field>
+                  <Field label="Relation">
                     <SearchableSelect
                       value={relationPrefix}
                       onChange={setRelationPrefix}
@@ -235,37 +232,31 @@ export function ClientFormDialog({
                       placeholder="S/o · W/o…"
                       searchPlaceholder="Search relation…"
                     />
-                  </div>
-                  <div className="grid min-w-0 gap-2">
-                    <Label htmlFor="cl-father">
-                      Father / spouse / guardian name
-                    </Label>
+                  </Field>
+                  <Field label="Father / spouse / guardian name" htmlFor="cl-father">
                     <Input
                       id="cl-father"
                       value={relationName}
                       onChange={(e) => setRelationName(e.target.value)}
                       placeholder="Name"
                     />
-                  </div>
-                  <div className="grid min-w-0 gap-2">
-                    <Label>Gender</Label>
+                  </Field>
+                  <Field label="Gender" optional>
                     <SearchableSelect
                       value={gender}
                       onChange={setGender}
                       options={[...CLIENT_GENDER_OPTIONS]}
-                      placeholder="Optional"
                       searchPlaceholder="Search…"
                     />
-                  </div>
-                  <div className="grid min-w-0 gap-2">
-                    <Label>Occupation</Label>
+                  </Field>
+                  <Field label="Occupation">
                     <SelectOrOther
                       value={occupation}
                       onChange={setOccupation}
                       options={OCCUPATION_OPTIONS}
                       placeholder="Select occupation"
                     />
-                  </div>
+                  </Field>
                 </div>
               </Section>
 
@@ -274,10 +265,7 @@ export function ClientFormDialog({
                 description="Primary mobile is used for hearing SMS"
               >
                 <div className="grid min-w-0 gap-3 md:grid-cols-2 md:gap-4">
-                  <div className="grid min-w-0 gap-2">
-                    <Label htmlFor="cl-mobile">
-                      Mobile <span className="text-destructive">*</span>
-                    </Label>
+                  <Field label="Mobile" required htmlFor="cl-mobile">
                     <Input
                       id="cl-mobile"
                       value={mobile}
@@ -285,24 +273,22 @@ export function ClientFormDialog({
                       placeholder="10-digit mobile"
                       inputMode="numeric"
                     />
-                  </div>
-                  <div className="grid min-w-0 gap-2">
-                    <Label htmlFor="cl-alt-mobile">Alt mobile</Label>
+                  </Field>
+                  <Field label="Alt mobile" htmlFor="cl-alt-mobile">
                     <Input
                       id="cl-alt-mobile"
                       value={altMobile}
                       onChange={(e) => setAltMobile(e.target.value)}
                     />
-                  </div>
-                  <div className="grid min-w-0 gap-2 md:col-span-2">
-                    <Label htmlFor="cl-email">Email</Label>
+                  </Field>
+                  <Field label="Email" htmlFor="cl-email" className="md:col-span-2">
                     <Input
                       id="cl-email"
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                     />
-                  </div>
+                  </Field>
                   <label className="flex items-start gap-2 text-sm md:col-span-2">
                     <input
                       type="checkbox"
@@ -325,8 +311,7 @@ export function ClientFormDialog({
                 description="For notices and vakalat — select state and district; type town / city"
               >
                 <div className="grid min-w-0 gap-4">
-                  <div className="grid min-w-0 gap-2">
-                    <Label htmlFor="cl-address">Door / street / area</Label>
+                  <Field label="Door / street / area" htmlFor="cl-address">
                     <Textarea
                       id="cl-address"
                       value={address}
@@ -334,7 +319,7 @@ export function ClientFormDialog({
                       rows={2}
                       placeholder="Door no., street, village / locality"
                     />
-                  </div>
+                  </Field>
                   <LocationCascade
                     key={`${open}-${client?.unitId ?? "new"}`}
                     state={state}
@@ -350,8 +335,7 @@ export function ClientFormDialog({
                 description="Short facts before case register — opposite party goes on the case form"
               >
                 <div className="grid min-w-0 gap-4 md:grid-cols-2">
-                  <div className="grid min-w-0 gap-2 md:col-span-2">
-                    <Label htmlFor="cl-matter">Matter brief</Label>
+                  <Field label="Matter brief" htmlFor="cl-matter" className="md:col-span-2">
                     <Textarea
                       id="cl-matter"
                       value={matterBrief}
@@ -359,9 +343,8 @@ export function ClientFormDialog({
                       rows={3}
                       placeholder="What happened, relief sought, urgency, papers brought…"
                     />
-                  </div>
-                  <div className="grid min-w-0 gap-2">
-                    <Label>Referred by</Label>
+                  </Field>
+                  <Field label="Referred by">
                     <SelectOrOther
                       value={referredBy}
                       onChange={setReferredBy}
@@ -369,9 +352,8 @@ export function ClientFormDialog({
                       placeholder="How they found us"
                       otherPlaceholder="Name / source"
                     />
-                  </div>
-                  <div className="grid min-w-0 gap-2">
-                    <Label htmlFor="cl-notes">Internal notes</Label>
+                  </Field>
+                  <Field label="Internal notes" htmlFor="cl-notes">
                     <Textarea
                       id="cl-notes"
                       value={notes}
@@ -379,13 +361,13 @@ export function ClientFormDialog({
                       rows={2}
                       placeholder="Clerk notes — not for SMS"
                     />
-                  </div>
+                  </Field>
                 </div>
               </Section>
             </div>
 
             {error ? (
-              <p className="text-sm text-destructive lg:col-span-2">{error}</p>
+              <FormError className="lg:col-span-2">{error}</FormError>
             ) : null}
           </div>
         </DialogBody>
@@ -403,7 +385,7 @@ export function ClientFormDialog({
             >
               Cancel
             </Button>
-            <Button type="button" onClick={handleSubmit} disabled={busy}>
+            <Button type="button" onClick={handleSubmit} loading={busy}>
               {busy ? "Saving…" : isEdit ? "Save changes" : "Save client (CLI)"}
             </Button>
           </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Download, FileUp } from "lucide-react";
+import { Download, FileUp, FileText } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/shared/components/data/page-header";
 import { EmptyState } from "@/shared/components/feedback/empty-state";
@@ -54,7 +54,7 @@ export function ClientDocumentsPage({ user }: { user: PublicUser }) {
 
   if (!user.clientUnitId) {
     return (
-      <EmptyState
+      <EmptyState icon={FileText}
         title="Portal link missing"
         description="Ask the office to enable portal access for your client file."
       />
@@ -82,7 +82,7 @@ export function ClientDocumentsPage({ user }: { user: PublicUser }) {
       {loading ? (
         <p className="text-sm text-muted-foreground">Loading…</p>
       ) : docs.length === 0 ? (
-        <EmptyState
+        <EmptyState icon={FileText}
           title="No documents yet"
           description="Upload files the office needs — ID proof, evidence, or other papers."
           action={

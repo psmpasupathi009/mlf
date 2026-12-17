@@ -28,7 +28,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { apiFetch, apiDownload, getErrorMessage } from "@/lib/api/client";
-import { Download } from "lucide-react";
+import { Download, UserRound } from "lucide-react";
 import type { PublicUser } from "@/lib/auth/session";
 import type { EmployeeSummary } from "@/features/employees/server/serialize";
 import { EmployeeFormDialog } from "@/features/employees/components/employee-form-dialog";
@@ -242,7 +242,7 @@ export function EmployeesPage({ user }: { user: PublicUser }) {
       />
 
       {!loading && rows.length === 0 ? (
-        <EmptyState
+        <EmptyState icon={UserRound}
           title="No employees found"
           description={
             debouncedSearch || statusFilter !== "all" || roleFilter !== "all"

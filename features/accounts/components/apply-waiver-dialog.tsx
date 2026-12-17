@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
@@ -14,10 +13,13 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogForm,
 } from "@/components/ui/dialog";
 import { apiFetch, getErrorMessage } from "@/lib/api/client";
 import type { FeeRollup } from "@/features/accounts/server/fee-rollup";
 import { rupee } from "@/features/accounts/components/accounts-page-helpers";
+import { FormError } from "@/shared/components/feedback/form-error";
+import { Field } from "@/shared/components/forms/field";
 
 export function ApplyWaiverDialog({
   open,
@@ -120,6 +122,7 @@ export function ApplyWaiverDialog({
               : "Write off part of the remaining balance. This is not cash collected."}
           </DialogDescription>
         </DialogHeader>
+        <DialogForm onSubmit={handleSubmit}>
         <DialogBody className="grid gap-4">
           {outstanding != null ? (
             <p className="text-sm text-muted-foreground">
@@ -143,8 +146,7 @@ export function ApplyWaiverDialog({
               ) : null}
             </p>
           ) : null}
-          <div className="grid gap-2">
-            <Label htmlFor="wvr-amount">Waiver amount (₹)</Label>
+          <Field label="Waiver amount (₹)" htmlFor="wvr-amount" required>
             <Input
               id="wvr-amount"
               type="number"
@@ -153,17 +155,16 @@ export function ApplyWaiverDialog({
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
             />
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="wvr-reason">Reason</Label>
+          </Field>
+          <Field label="Reason" htmlFor="wvr-reason" required>
             <Textarea
               id="wvr-reason"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="e.g. hardship concession"
             />
-          </div>
-          {error ? <p className="text-sm text-destructive">{error}</p> : null}
+          </Field>
+          {error ? <FormError>{error}</FormError> : null}
         </DialogBody>
         <DialogFooter>
           <Button
@@ -174,7 +175,7 @@ export function ApplyWaiverDialog({
           >
             Cancel
           </Button>
-          <Button type="button" onClick={handleSubmit} disabled={busy}>
+          <Button type="submit" loading={busy}>
             {busy
               ? requiresApproval
                 ? "Submitting…"
@@ -184,6 +185,7 @@ export function ApplyWaiverDialog({
                 : "Apply waiver"}
           </Button>
         </DialogFooter>
+        </DialogForm>
       </DialogContent>
     </Dialog>
   );

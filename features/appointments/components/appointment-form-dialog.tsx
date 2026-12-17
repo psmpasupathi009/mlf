@@ -47,6 +47,8 @@ import { displayMobile } from "@/lib/auth/mobile";
 import { PersonChip } from "@/shared/components/user/person-chip";
 import { personDisplayName } from "@/shared/lib/person";
 import { cn } from "@/lib/utils/cn";
+import { FormError } from "@/shared/components/feedback/form-error";
+import { Field } from "@/shared/components/forms/field";
 
 export type AppointmentFormMode = "create" | "edit" | "reschedule";
 
@@ -394,10 +396,7 @@ export function AppointmentFormDialog({
       : null;
 
     return (
-      <div className="grid gap-2">
-        <Label>
-          {label} <span className="text-destructive">*</span>
-        </Label>
+      <Field label={label} required>
         {bookAny ? (
           <AdvocatePicker
             value={advocateMobile || null}
@@ -442,7 +441,7 @@ export function AppointmentFormDialog({
               : "Same advocate — choosing a new time only"}
           </p>
         ) : null}
-      </div>
+      </Field>
     );
   }
 
@@ -527,13 +526,12 @@ export function AppointmentFormDialog({
             >
               <div className="grid gap-4 md:grid-cols-2">
                 {clientPortal ? (
-                  <div className="grid gap-2">
-                    <Label>You</Label>
+                  <Field label="You">
                     <p className="rounded-lg border border-border/60 bg-muted/30 px-3 py-2.5 text-sm text-navy">
                       {user.name ?? "Client"}
                       {user.clientUnitId ? ` · ${user.clientUnitId}` : ""}
                     </p>
-                  </div>
+                  </Field>
                 ) : (
                   <ClientPicker
                     value={client}
@@ -545,8 +543,7 @@ export function AppointmentFormDialog({
                     label="Client (recommended for call-ins)"
                   />
                 )}
-                <div className="grid gap-2">
-                  <Label>Title / purpose</Label>
+                <Field label="Title / purpose" required>
                   <SelectOrOther
                     value={title}
                     onChange={setTitle}
@@ -555,7 +552,7 @@ export function AppointmentFormDialog({
                     className="h-11"
                     otherPlaceholder="Custom title"
                   />
-                </div>
+                </Field>
                 {!clientPortal ? (
                   <div className="md:col-span-2">
                     <CasePicker
@@ -593,8 +590,7 @@ export function AppointmentFormDialog({
                   }}
                   label="Client"
                 />
-                <div className="grid gap-2">
-                  <Label>Title / purpose</Label>
+                <Field label="Title / purpose" required>
                   <SelectOrOther
                     value={title}
                     onChange={setTitle}
@@ -603,7 +599,7 @@ export function AppointmentFormDialog({
                     className="h-11"
                     otherPlaceholder="Custom title"
                   />
-                </div>
+                </Field>
                 <div className="md:col-span-2">
                   <CasePicker
                     value={linkedCase}
@@ -611,16 +607,14 @@ export function AppointmentFormDialog({
                     clientUnitId={client?.unitId}
                   />
                 </div>
-                <div className="grid gap-2 md:col-span-2">
-                  <Label>Mode</Label>
+                <Field label="Mode" className="md:col-span-2">
                   <ModePicker
                     value={mode}
                     onChange={setMode}
                     options={modeOptions}
                   />
-                </div>
-                <div className="grid gap-2">
-                  <Label>Duration</Label>
+                </Field>
+                <Field label="Duration">
                   <Select value={durationMin} onValueChange={setDurationMin}>
                     <SelectTrigger className="h-11">
                       <SelectValue placeholder="Duration" />
@@ -633,9 +627,8 @@ export function AppointmentFormDialog({
                       ))}
                     </SelectContent>
                   </Select>
-                </div>
-                <div className="grid gap-2 md:col-span-2">
-                  <Label htmlFor="apt-notes-edit">Notes</Label>
+                </Field>
+                <Field label="Notes" htmlFor="apt-notes-edit" className="md:col-span-2">
                   <Textarea
                     id="apt-notes-edit"
                     value={notes}
@@ -643,7 +636,7 @@ export function AppointmentFormDialog({
                     rows={3}
                     placeholder="Internal notes…"
                   />
-                </div>
+                </Field>
               </div>
               {appointment ? (
                 <p className="rounded-xl border border-border/70 bg-muted/30 px-3 py-2.5 text-xs text-muted-foreground">
@@ -667,14 +660,13 @@ export function AppointmentFormDialog({
               description="Mode, length, and a free slot"
             >
               <div className="grid gap-4">
-                <div className="grid gap-2">
-                  <Label>Mode</Label>
+                <Field label="Mode">
                   <ModePicker
                     value={mode}
                     onChange={setMode}
                     options={modeOptions}
                   />
-                </div>
+                </Field>
                 <div className="grid gap-2 sm:max-w-xs">
                   <Label>Duration</Label>
                   <Select
@@ -733,8 +725,7 @@ export function AppointmentFormDialog({
                   }}
                   label="Client"
                 />
-                <div className="grid gap-2">
-                  <Label>Title / purpose</Label>
+                <Field label="Title / purpose" required>
                   <SelectOrOther
                     value={title}
                     onChange={setTitle}
@@ -743,9 +734,8 @@ export function AppointmentFormDialog({
                     className="h-11"
                     otherPlaceholder="Custom title"
                   />
-                </div>
-                <div className="grid gap-2 md:col-span-2">
-                  <Label htmlFor="apt-notes-rs">Notes</Label>
+                </Field>
+                <Field label="Notes" htmlFor="apt-notes-rs" className="md:col-span-2">
                   <Textarea
                     id="apt-notes-rs"
                     value={notes}
@@ -753,15 +743,14 @@ export function AppointmentFormDialog({
                     rows={2}
                     placeholder="Reason for reschedule / handoff…"
                   />
-                </div>
+                </Field>
               </div>
             </FormSection>
           ) : null}
 
           {isCreate ? (
             <FormSection step={4} title="Notes">
-              <div className="grid gap-2">
-                <Label htmlFor="apt-notes">Notes</Label>
+              <Field label="Notes" htmlFor="apt-notes">
                 <Textarea
                   id="apt-notes"
                   value={notes}
@@ -773,14 +762,12 @@ export function AppointmentFormDialog({
                       : "Call-in notes, papers to bring…"
                   }
                 />
-              </div>
+              </Field>
             </FormSection>
           ) : null}
 
           {error ? (
-            <p className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-sm text-destructive dark:border-destructive/40 dark:bg-destructive/15">
-              {error}
-            </p>
+            <FormError>{error}</FormError>
           ) : null}
         </DialogBody>
 
@@ -806,7 +793,7 @@ export function AppointmentFormDialog({
               type="button"
               className="h-11 w-full sm:min-w-40 sm:w-auto"
               onClick={handleSubmit}
-              disabled={busy}
+              loading={busy}
             >
               {submitLabel}
             </Button>

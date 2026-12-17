@@ -3,6 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { FormError } from "@/shared/components/feedback/form-error";
 
 type PhoneStepProps = {
   mobile: string;
@@ -53,9 +54,7 @@ export function PhoneStep({
           />
         </div>
         {error ? (
-          <p className="text-sm text-destructive" role="alert">
-            {error}
-          </p>
+          <FormError>{error}</FormError>
         ) : null}
       </div>
 

@@ -26,7 +26,7 @@ import type { ClientSummary } from "@/features/clients/server/serialize";
 import { ClientFormDialog } from "@/features/clients/components/client-form-dialog";
 import { ClientRowActions } from "@/features/clients/components/client-row-actions";
 import { useDebouncedValue } from "@/shared/hooks/use-debounced-value";
-import { Download } from "lucide-react";
+import { Download, Users } from "lucide-react";
 
 type ListResponse = { data: ClientSummary[]; meta: { page: number; pageSize: number; total: number } };
 
@@ -144,7 +144,7 @@ export function ClientsPage({ user }: { user: PublicUser }) {
       />
 
       {showEmpty ? (
-        <EmptyState
+        <EmptyState icon={Users}
           title={hasSearch ? "No clients match" : "No clients yet"}
           description={
             hasSearch

@@ -25,6 +25,7 @@ import {
   formatTime,
   presenceStatusLabel,
 } from "@/features/hrms/components/hrms-page-helpers";
+import { CalendarCheck } from "lucide-react";
 
 export type PresenceTodaySectionProps = {
   loading: boolean;
@@ -138,7 +139,7 @@ export function PresenceTodaySection({
                 ))}
               </div>
             ) : !presence || presence.people.length === 0 ? (
-              <EmptyState
+              <EmptyState icon={CalendarCheck}
                 compact
                 title="No active staff yet"
                 description="Add people in Employees."

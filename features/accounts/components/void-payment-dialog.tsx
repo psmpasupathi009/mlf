@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { apiFetch, getErrorMessage } from "@/lib/api/client";
+import { FormError } from "@/shared/components/feedback/form-error";
 
 export function VoidPaymentDialog({
   open,
@@ -65,13 +66,13 @@ export function VoidPaymentDialog({
         <DialogBody className="grid gap-2">
           <Label htmlFor="void-reason">Reason</Label>
           <Textarea id="void-reason" value={reason} onChange={(e) => setReason(e.target.value)} />
-          {error ? <p className="text-sm text-destructive">{error}</p> : null}
+          {error ? <FormError>{error}</FormError> : null}
         </DialogBody>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button type="button" variant="destructive" onClick={handleSubmit} disabled={busy}>
+          <Button type="button" variant="destructive" onClick={handleSubmit} loading={busy}>
             {busy ? "Voiding…" : "Void entry"}
           </Button>
         </DialogFooter>

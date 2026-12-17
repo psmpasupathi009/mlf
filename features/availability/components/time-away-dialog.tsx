@@ -8,7 +8,6 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogBody,
@@ -17,10 +16,12 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogForm,
 } from "@/components/ui/dialog";
 import { DatePicker } from "@/shared/components/forms/date-picker";
 import { istDateKey } from "@/lib/utils/ist";
 import { cn } from "@/lib/utils/cn";
+import { Field } from "@/shared/components/forms/field";
 
 export type TimeAwayForm = {
   date: string;
@@ -108,9 +109,9 @@ export function TimeAwayDialog({
             still in for the office day — leave is only for full days off.
           </DialogDescription>
         </DialogHeader>
+        <DialogForm onSubmit={onSave}>
         <DialogBody className="grid gap-5">
-          <div className="space-y-2">
-            <Label>Why are you away?</Label>
+          <Field label="Why are you away?">
             <div className="grid grid-cols-2 gap-2">
               {KIND_CHIPS.map((k) => {
                 const Icon = k.icon;
@@ -145,17 +146,15 @@ export function TimeAwayDialog({
                 );
               })}
             </div>
-          </div>
-          <div className="space-y-2">
-            <Label>Date</Label>
+          </Field>
+          <Field label="Date">
             <DatePicker
               value={form.date}
               onChange={(date) => onFormChange({ ...form, date })}
             />
-          </div>
+          </Field>
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="blockStart">Start</Label>
+            <Field label="Start" htmlFor="blockStart">
               <Input
                 id="blockStart"
                 type="time"
@@ -165,9 +164,8 @@ export function TimeAwayDialog({
                 }
                 className="h-11 tabular-nums"
               />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="blockEnd">End</Label>
+            </Field>
+            <Field label="End" htmlFor="blockEnd">
               <Input
                 id="blockEnd"
                 type="time"
@@ -177,10 +175,9 @@ export function TimeAwayDialog({
                 }
                 className="h-11 tabular-nums"
               />
-            </div>
+            </Field>
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="blockReason">Note (optional)</Label>
+          <Field label="Note" htmlFor="blockReason" optional>
             <Input
               id="blockReason"
               value={form.reason}
@@ -190,7 +187,7 @@ export function TimeAwayDialog({
               placeholder={notePlaceholder}
               className="h-11"
             />
-          </div>
+          </Field>
         </DialogBody>
         <DialogFooter>
           <Button
@@ -202,14 +199,14 @@ export function TimeAwayDialog({
             Cancel
           </Button>
           <Button
-            type="button"
+            type="submit"
             className="h-11"
-            disabled={busy}
-            onClick={onSave}
+            loading={busy}
           >
             {busy ? "Saving…" : editing ? "Update" : "Block time"}
           </Button>
         </DialogFooter>
+        </DialogForm>
       </DialogContent>
     </Dialog>
   );

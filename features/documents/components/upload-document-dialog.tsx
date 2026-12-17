@@ -5,7 +5,6 @@ import { FileText, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
@@ -15,6 +14,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogForm,
 } from "@/components/ui/dialog";
 import {
   Select,
@@ -31,6 +31,8 @@ import {
 } from "@/lib/validations/documents.schema";
 import { CLIENT_UPLOAD_DOC_TYPES } from "@/lib/auth/client-portal";
 import { cn } from "@/lib/utils/cn";
+import { FormError } from "@/shared/components/feedback/form-error";
+import { Field } from "@/shared/components/forms/field";
 
 const ACCEPT = "application/pdf,image/jpeg,image/png,image/webp";
 const MAX_MB = 10;
@@ -160,9 +162,10 @@ export function UploadDocumentDialog({
           </DialogDescription>
         </DialogHeader>
 
+        <DialogForm onSubmit={handleSubmit}>
+
         <DialogBody className="grid gap-4">
-          <div className="grid gap-2">
-            <Label>Document type</Label>
+          <Field label="Document type">
             <Select
               value={docType}
               onValueChange={(v) => setDocType(v as DocumentTypeValue)}
@@ -178,20 +181,18 @@ export function UploadDocumentDialog({
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Field>
 
-          <div className="grid gap-2">
-            <Label htmlFor="doc-title">Title</Label>
+          <Field label="Title" htmlFor="doc-title">
             <Input
               id="doc-title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Final judgment — OS/12/2024"
             />
-          </div>
+          </Field>
 
-          <div className="grid gap-2">
-            <Label>File</Label>
+          <Field label="File" required>
             <input
               ref={fileRef}
               type="file"
@@ -260,10 +261,9 @@ export function UploadDocumentDialog({
                 </Button>
               </div>
             ) : null}
-          </div>
+          </Field>
 
-          <div className="grid gap-2">
-            <Label htmlFor="doc-notes">Notes (optional)</Label>
+          <Field label="Notes" htmlFor="doc-notes" optional>
             <Textarea
               id="doc-notes"
               value={notes}
@@ -271,9 +271,9 @@ export function UploadDocumentDialog({
               placeholder="Short note for clerks / advocates"
               rows={2}
             />
-          </div>
+          </Field>
 
-          {error ? <p className="text-sm text-destructive">{error}</p> : null}
+          {error ? <FormError>{error}</FormError> : null}
         </DialogBody>
 
         <DialogFooter>
@@ -285,10 +285,11 @@ export function UploadDocumentDialog({
           >
             Cancel
           </Button>
-          <Button type="button" onClick={handleSubmit} disabled={busy || !file}>
+          <Button type="submit" loading={busy} disabled={!file}>
             {busy ? "Uploading…" : "Upload document"}
           </Button>
         </DialogFooter>
+        </DialogForm>
       </DialogContent>
     </Dialog>
   );

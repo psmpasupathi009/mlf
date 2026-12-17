@@ -6,7 +6,6 @@ import { toast } from "sonner";
 import { Camera, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { PageHeader } from "@/shared/components/data/page-header";
 import { UserAvatar } from "@/shared/components/user/user-avatar";
@@ -15,6 +14,8 @@ import type { PublicUser } from "@/lib/auth/session";
 import { displayMobile } from "@/lib/auth/mobile";
 import { ProfilePhotoCropDialog } from "@/features/profile/components/profile-photo-crop-dialog";
 import { personDisplayName } from "@/shared/lib/person";
+import { FormError } from "@/shared/components/feedback/form-error";
+import { Field } from "@/shared/components/forms/field";
 
 export function ProfilePage({ user: initial }: { user: PublicUser }) {
   const router = useRouter();
@@ -157,10 +158,7 @@ export function ProfilePage({ user: initial }: { user: PublicUser }) {
         </div>
 
         <div className="grid gap-4 border-t border-border/60 pt-5">
-          <div className="grid gap-2">
-            <Label htmlFor="pf-name">
-              Display name <span className="text-destructive">*</span>
-            </Label>
+          <Field label="Display name" required htmlFor="pf-name">
             <Input
               id="pf-name"
               className="h-11"
@@ -168,9 +166,8 @@ export function ProfilePage({ user: initial }: { user: PublicUser }) {
               onChange={(e) => setName(e.target.value)}
               placeholder="As shown in sidebar"
             />
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="pf-email">Email</Label>
+          </Field>
+          <Field label="Email" htmlFor="pf-email">
             <Input
               id="pf-email"
               type="email"
@@ -178,26 +175,24 @@ export function ProfilePage({ user: initial }: { user: PublicUser }) {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="pf-address">Address</Label>
+          </Field>
+          <Field label="Address" htmlFor="pf-address">
             <Textarea
               id="pf-address"
               value={address}
               onChange={(e) => setAddress(e.target.value)}
               rows={2}
             />
-          </div>
-          <div className="grid gap-2">
-            <Label>Mobile (login)</Label>
+          </Field>
+          <Field label="Mobile (login)">
             <Input
               className="h-11 bg-muted/40"
               value={displayMobile(user.mobile)}
               disabled
             />
-          </div>
+          </Field>
 
-          {error ? <p className="text-sm text-destructive">{error}</p> : null}
+          {error ? <FormError>{error}</FormError> : null}
 
           <div className="rounded-lg border border-border/70 bg-muted/30 px-4 py-3 text-sm">
             <p className="font-medium text-navy">Office resources</p>

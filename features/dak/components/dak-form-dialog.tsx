@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
@@ -21,6 +20,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogForm,
 } from "@/components/ui/dialog";
 import { DatePicker } from "@/shared/components/forms/date-picker";
 import { FormError } from "@/shared/components/feedback/form-error";
@@ -33,6 +33,7 @@ import {
   DAK_MODE_OPTIONS,
 } from "@/lib/validations/dak.schema";
 import { istDateKey } from "@/lib/utils/ist";
+import { Field } from "@/shared/components/forms/field";
 
 type Props = {
   open: boolean;
@@ -159,10 +160,10 @@ export function DakFormDialog({ open, onOpenChange, entry, onSaved }: Props) {
             Register incoming or outgoing dak for the office postal book.
           </DialogDescription>
         </DialogHeader>
+        <DialogForm onSubmit={handleSubmit}>
         <DialogBody className="grid gap-4">
-          <div className="grid gap-2 sm:grid-cols-2">
-            <div className="grid gap-2">
-              <Label>Direction</Label>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Direction">
               <Select
                 value={direction}
                 onValueChange={(v) => setDirection(v as "in" | "out")}
@@ -178,35 +179,31 @@ export function DakFormDialog({ open, onOpenChange, entry, onSaved }: Props) {
                   ))}
                 </SelectContent>
               </Select>
-            </div>
-            <div className="grid gap-2">
-              <Label>Entry date</Label>
+            </Field>
+            <Field label="Entry date" required>
               <DatePicker value={entryDate} onChange={setEntryDate} />
-            </div>
+            </Field>
           </div>
 
-          <div className="grid gap-2">
-            <Label>Subject</Label>
+          <Field label="Subject" required>
             <Input
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
               placeholder="What is this dak about?"
               className="h-11"
             />
-          </div>
+          </Field>
 
-          <div className="grid gap-2 sm:grid-cols-2">
-            <div className="grid gap-2">
-              <Label>{direction === "in" ? "From" : "To"}</Label>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={direction === "in" ? "From" : "To"}>
               <Input
                 value={fromTo}
                 onChange={(e) => setFromTo(e.target.value)}
                 placeholder="Name / office"
                 className="h-11"
               />
-            </div>
-            <div className="grid gap-2">
-              <Label>Mode</Label>
+            </Field>
+            <Field label="Mode">
               <Select
                 value={mode || "__none"}
                 onValueChange={(v) => setMode(v === "__none" ? "" : v)}
@@ -223,18 +220,16 @@ export function DakFormDialog({ open, onOpenChange, entry, onSaved }: Props) {
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </Field>
           </div>
 
-          <div className="grid gap-2">
-            <Label>Tracking no.</Label>
+          <Field label="Tracking no." optional>
             <Input
               value={trackingNo}
               onChange={(e) => setTrackingNo(e.target.value)}
-              placeholder="Optional"
               className="h-11"
             />
-          </div>
+          </Field>
 
           <CasePicker value={caseLink} onChange={setCaseLink} />
 
@@ -245,15 +240,14 @@ export function DakFormDialog({ open, onOpenChange, entry, onSaved }: Props) {
             placeholder="Link a client…"
           />
 
-          <div className="grid gap-2">
-            <Label>Notes</Label>
+          <Field label="Notes" optional>
             <Textarea
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               rows={3}
-              placeholder="Optional notes"
+              placeholder="Anything to note"
             />
-          </div>
+          </Field>
 
           <FormError>{error}</FormError>
         </DialogBody>
@@ -266,10 +260,11 @@ export function DakFormDialog({ open, onOpenChange, entry, onSaved }: Props) {
           >
             Cancel
           </Button>
-          <Button type="button" onClick={() => void handleSubmit()} disabled={busy}>
+          <Button type="submit" loading={busy}>
             {busy ? "Saving…" : isEdit ? "Save changes" : "Add entry"}
           </Button>
         </DialogFooter>
+        </DialogForm>
       </DialogContent>
     </Dialog>
   );

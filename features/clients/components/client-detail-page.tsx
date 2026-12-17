@@ -2,15 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import {
-  ArrowLeft,
-  MapPin,
-  MessageSquare,
-  Pencil,
-  ShieldCheck,
-  ShieldOff,
-  Wallet,
-} from "lucide-react";
+import { ArrowLeft, MapPin, MessageSquare, Pencil, ShieldCheck, ShieldOff, Wallet, Users } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/shared/components/data/page-header";
 import { UnitIdBadge } from "@/shared/components/data/unit-id-badge";
@@ -121,7 +113,7 @@ export function ClientDetailPage({
 
   if (!detail) {
     return (
-      <EmptyState
+      <EmptyState icon={Users}
         title="Client not found"
         description="It may have been removed."
         action={
@@ -412,7 +404,7 @@ export function ClientDetailPage({
         </div>
         <CardContent className="p-0 pt-0">
           {cases.length === 0 ? (
-            <EmptyState compact title="No cases yet" />
+            <EmptyState icon={Users} compact title="No cases yet" />
           ) : (
             <Table>
               <TableHeader>
@@ -482,7 +474,7 @@ export function ClientDetailPage({
           </div>
           <CardContent className="p-0 pt-0">
             {payments.length === 0 ? (
-              <EmptyState compact title="No payments yet" />
+              <EmptyState icon={Users} compact title="No payments yet" />
             ) : (
               <Table>
                 <TableHeader>

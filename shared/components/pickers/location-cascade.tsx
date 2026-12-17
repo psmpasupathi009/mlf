@@ -1,12 +1,12 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { apiFetch } from "@/lib/api/client";
 import { ADDRESS_STATES } from "@/lib/locations/catalog";
 import { SearchableSelect } from "@/shared/components/forms/searchable-select";
 import { AsyncSearchSelect } from "@/shared/components/forms/async-search-select";
+import { Field } from "@/shared/components/forms/field";
 
 type LocationOption = { code: string; name: string };
 
@@ -66,8 +66,7 @@ export function LocationCascade({ state, district, city, onChange }: Props) {
 
   return (
     <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-      <div className="grid min-w-0 gap-2">
-        <Label>State</Label>
+      <Field label="State">
         <SearchableSelect
           value={state}
           onChange={(name) => {
@@ -78,10 +77,9 @@ export function LocationCascade({ state, district, city, onChange }: Props) {
           placeholder="Select state"
           searchPlaceholder="Search state…"
         />
-      </div>
+      </Field>
 
-      <div className="grid min-w-0 gap-2">
-        <Label>District</Label>
+      <Field label="District">
         {customDistrict ? (
           <>
             <Input
@@ -132,10 +130,9 @@ export function LocationCascade({ state, district, city, onChange }: Props) {
             }
           />
         )}
-      </div>
+      </Field>
 
-      <div className="grid min-w-0 gap-2 sm:col-span-2">
-        <Label htmlFor="loc-city">Town / city (residence)</Label>
+      <Field label="Town / city (residence)" htmlFor="loc-city" className="sm:col-span-2">
         <Input
           id="loc-city"
           value={city}
@@ -144,7 +141,7 @@ export function LocationCascade({ state, district, city, onChange }: Props) {
             onChange({ state, district, city: e.target.value })
           }
         />
-      </div>
+      </Field>
     </div>
   );
 }

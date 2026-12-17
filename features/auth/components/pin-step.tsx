@@ -8,6 +8,7 @@ import {
   InputOTPSlot,
 } from "@/components/ui/input-otp";
 import { PIN_LENGTH } from "@/lib/auth/constants";
+import { FormError } from "@/shared/components/feedback/form-error";
 
 type PinStepProps = {
   pin: string;
@@ -135,9 +136,7 @@ export function PinStep({
       ) : null}
 
       {error && !locked ? (
-        <p className="text-sm text-destructive" role="alert">
-          {error}
-        </p>
+        <FormError>{error}</FormError>
       ) : null}
 
       {!locked ? (

@@ -38,7 +38,7 @@ function DialogOverlay({
   return (
     <DialogPrimitive.Overlay
       className={cn(
-        "fixed inset-0 z-50 bg-brand/40 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+        "fixed inset-0 z-50 bg-brand/45 backdrop-blur-[2px] data-[state=open]:animate-fade-in",
         className
       )}
       {...props}
@@ -71,17 +71,17 @@ function DialogContent({
       <DialogOverlay className={overlayClassName} />
       <DialogPrimitive.Content
         className={cn(
-          "fixed top-1/2 left-1/2 z-50 flex min-h-0 w-full max-w-[calc(100dvw-1rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-0 overflow-hidden rounded-xl border border-border bg-card p-0 shadow-lg",
+          "fixed top-1/2 left-1/2 z-50 flex min-h-0 w-full max-w-[calc(100dvw-1rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-0 overflow-hidden rounded-2xl border border-border bg-card p-0 shadow-2xl shadow-black/20",
           // Keep content at/above overlay when callers pass e.g. z-[60]
           overlayClassName,
           DIALOG_SIZE_CLASSES[size],
-          "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
+          "data-[state=open]:animate-pop-in",
           className
         )}
         {...props}
       >
         {children}
-        <DialogPrimitive.Close className="absolute top-2 right-2 z-20 inline-flex size-10 items-center justify-center rounded-md text-muted-foreground opacity-80 transition-opacity hover:bg-muted hover:opacity-100 focus:outline-none sm:top-2.5 sm:right-2.5">
+        <DialogPrimitive.Close className="absolute top-2 right-2 z-20 inline-flex size-10 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/30 sm:top-2.5 sm:right-2.5 sm:size-9">
           <X className="size-4" />
           <span className="sr-only">Close</span>
         </DialogPrimitive.Close>
@@ -119,9 +119,36 @@ function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       className={cn(
-        "flex w-full shrink-0 flex-col-reverse gap-2 border-t border-border/80 bg-card px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex-row sm:justify-end sm:px-5 [&_button]:w-full sm:[&_button]:w-auto",
+        "flex w-full shrink-0 flex-col-reverse gap-2 border-t border-border/80 bg-muted/30 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex-row sm:justify-end sm:px-5 [&_button]:w-full sm:[&_button]:w-auto",
         className
       )}
+      {...props}
+    />
+  );
+}
+
+/**
+ * Wrap DialogBody + DialogFooter in this so Enter submits and the primary
+ * button can be type="submit". Keeps the dialog's scroll layout, and ignores
+ * submit events bubbling (via React portals) from nested dialogs' forms.
+ */
+function DialogForm({
+  className,
+  onSubmit,
+  ...props
+}: Omit<React.ComponentProps<"form">, "onSubmit"> & {
+  onSubmit: () => unknown;
+}) {
+  return (
+    <form
+      noValidate
+      className={cn("flex min-h-0 flex-1 flex-col", className)}
+      onSubmit={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.target !== e.currentTarget) return;
+        void onSubmit();
+      }}
       {...props}
     />
   );
@@ -161,6 +188,7 @@ export {
   DialogHeader,
   DialogBody,
   DialogFooter,
+  DialogForm,
   DialogTitle,
   DialogDescription,
 };

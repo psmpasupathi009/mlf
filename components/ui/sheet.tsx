@@ -17,7 +17,7 @@ function SheetOverlay({
   return (
     <DialogPrimitive.Overlay
       className={cn(
-        "fixed inset-0 z-50 bg-brand/40 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+        "fixed inset-0 z-50 bg-brand/40 backdrop-blur-[2px] data-[state=open]:animate-fade-in",
         className
       )}
       {...props}
@@ -45,19 +45,19 @@ function SheetContent({
       <DialogPrimitive.Content
         className={cn(
           "fixed z-50 flex h-dvh flex-col gap-0 border-border bg-card shadow-xl outline-none",
-          "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+          "shadow-2xl",
           side === "left" &&
             !isDetail &&
-            "inset-y-0 left-0 w-[min(17rem,90vw)] border-r data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left",
+            "inset-y-0 left-0 w-[min(17rem,90vw)] border-r data-[state=open]:animate-slide-in-left",
           side === "right" &&
             !isDetail &&
-            "inset-y-0 right-0 w-[min(17rem,90vw)] border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right",
+            "inset-y-0 right-0 w-[min(17rem,90vw)] border-l data-[state=open]:animate-slide-in-right",
           side === "right" &&
             isDetail &&
-            "inset-y-0 right-0 w-full border-l pb-[env(safe-area-inset-bottom)] data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right sm:max-w-md lg:max-w-lg",
+            "inset-y-0 right-0 w-full border-l pb-[env(safe-area-inset-bottom)] data-[state=open]:animate-slide-in-right sm:max-w-md lg:max-w-lg",
           side === "left" &&
             isDetail &&
-            "inset-y-0 left-0 w-full border-r pb-[env(safe-area-inset-bottom)] data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left sm:max-w-md lg:max-w-lg",
+            "inset-y-0 left-0 w-full border-r pb-[env(safe-area-inset-bottom)] data-[state=open]:animate-slide-in-left sm:max-w-md lg:max-w-lg",
           className
         )}
         {...props}

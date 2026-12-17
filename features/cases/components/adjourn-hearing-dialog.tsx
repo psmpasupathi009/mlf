@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
@@ -13,11 +12,14 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogForm,
 } from "@/components/ui/dialog";
 import { apiFetch, getErrorMessage } from "@/lib/api/client";
 import { ADJOURN_OUTCOME_OPTIONS } from "@/config/company/form-options";
 import { SelectOrOther } from "@/shared/components/forms/select-or-other";
 import { DatePicker } from "@/shared/components/forms/date-picker";
+import { FormError } from "@/shared/components/feedback/form-error";
+import { Field } from "@/shared/components/forms/field";
 
 export function AdjournHearingDialog({
   open,
@@ -81,13 +83,12 @@ export function AdjournHearingDialog({
             Mark this hearing adjourned and set the next date.
           </DialogDescription>
         </DialogHeader>
+        <DialogForm onSubmit={handleSubmit}>
         <DialogBody className="grid gap-4">
-          <div className="grid gap-2">
-            <Label>Next hearing date</Label>
+          <Field label="Next hearing date" required>
             <DatePicker value={nextHearingDate} onChange={setNextHearingDate} />
-          </div>
-          <div className="grid gap-2">
-            <Label>Outcome</Label>
+          </Field>
+          <Field label="Outcome">
             <SelectOrOther
               value={outcome}
               onChange={setOutcome}
@@ -95,16 +96,15 @@ export function AdjournHearingDialog({
               placeholder="Select outcome"
               className="h-10"
             />
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="adj-notes">Notes</Label>
+          </Field>
+          <Field label="Notes" htmlFor="adj-notes">
             <Textarea
               id="adj-notes"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
             />
-          </div>
-          {error ? <p className="text-sm text-destructive">{error}</p> : null}
+          </Field>
+          {error ? <FormError>{error}</FormError> : null}
         </DialogBody>
         <DialogFooter>
           <Button
@@ -114,10 +114,11 @@ export function AdjournHearingDialog({
           >
             Cancel
           </Button>
-          <Button type="button" onClick={handleSubmit} disabled={busy}>
+          <Button type="submit" loading={busy}>
             {busy ? "Saving…" : "Adjourn"}
           </Button>
         </DialogFooter>
+        </DialogForm>
       </DialogContent>
     </Dialog>
   );

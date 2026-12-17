@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogBody,
@@ -12,6 +11,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogForm,
 } from "@/components/ui/dialog";
 import { apiFetch, getErrorMessage } from "@/lib/api/client";
 import { LEAVE_REASON_OPTIONS } from "@/config/company/form-options";
@@ -19,6 +19,7 @@ import { SelectOrOther } from "@/shared/components/forms/select-or-other";
 import { DatePicker } from "@/shared/components/forms/date-picker";
 import { FormError } from "@/shared/components/feedback/form-error";
 import { istDateKey } from "@/lib/utils/ist";
+import { Field } from "@/shared/components/forms/field";
 
 type LeaveApplyDialogProps = {
   open: boolean;
@@ -100,25 +101,23 @@ export function LeaveApplyDialog({
             days — it is not the same as Checked out.
           </DialogDescription>
         </DialogHeader>
+        <DialogForm onSubmit={handleSubmit}>
         <DialogBody className="grid gap-4">
-          <div className="grid gap-2">
-            <Label>From</Label>
+          <Field label="From" required>
             <DatePicker
               value={fromDate}
               onChange={handleFromChange}
               minDate={minDate}
             />
-          </div>
-          <div className="grid gap-2">
-            <Label>To</Label>
+          </Field>
+          <Field label="To" required>
             <DatePicker
               value={toDate}
               onChange={setToDate}
               minDate={fromDate ? new Date(`${fromDate}T00:00:00`) : minDate}
             />
-          </div>
-          <div className="grid gap-2">
-            <Label>Reason</Label>
+          </Field>
+          <Field label="Reason">
             <SelectOrOther
               value={reason}
               onChange={setReason}
@@ -126,7 +125,7 @@ export function LeaveApplyDialog({
               placeholder="Select reason"
               className="h-10"
             />
-          </div>
+          </Field>
           <FormError>{error}</FormError>
         </DialogBody>
         <DialogFooter>
@@ -137,10 +136,11 @@ export function LeaveApplyDialog({
           >
             Cancel
           </Button>
-          <Button type="button" onClick={handleSubmit} disabled={busy}>
+          <Button type="submit" loading={busy}>
             {busy ? "Submitting…" : "Submit request"}
           </Button>
         </DialogFooter>
+        </DialogForm>
       </DialogContent>
     </Dialog>
   );
