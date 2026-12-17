@@ -29,6 +29,7 @@ import {
   truncate,
   type PaymentRow,
 } from "@/features/accounts/components/accounts-page-helpers";
+import { ListSkeleton } from "@/shared/components/feedback/skeleton";
 
 export type PaymentsListSectionProps = {
   loading: boolean;
@@ -65,11 +66,7 @@ export function PaymentsListSection({
 }: PaymentsListSectionProps) {
   if (loading && rows.length === 0) {
     return (
-      <div className="space-y-2">
-        <div className="h-12 animate-pulse rounded-lg bg-muted" />
-        <div className="h-12 animate-pulse rounded-lg bg-muted" />
-        <div className="h-12 animate-pulse rounded-lg bg-muted" />
-      </div>
+      <ListSkeleton />
     );
   }
 

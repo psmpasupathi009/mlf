@@ -30,27 +30,27 @@ export function WelcomeStatsSection({
   return (
     <>
       {loading ? (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6">
           {Array.from({ length: 4 }).map((_, i) => (
             <div
               key={i}
-              className="h-24 animate-pulse rounded-xl border border-border/80 bg-card"
+              className="h-24 animate-pulse rounded-xl border border-border/80 bg-card sm:h-28"
             />
           ))}
         </div>
       ) : metrics.length > 0 ? (
-        <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 animate-rise-in">
           {metrics.map((m) => {
             const Icon = m.icon;
             return (
               <Link key={m.label} href={m.href} className="group block">
-                <Card className="h-full transition-colors group-hover:border-navy/30">
-                  <CardContent className="flex items-start justify-between gap-3 p-4 sm:p-5">
+                <Card className="h-full transition-[border-color,box-shadow,translate] duration-200 group-hover:-translate-y-0.5 group-hover:border-navy/30 group-hover:shadow-md">
+                  <CardContent className="flex items-start justify-between gap-2 p-3.5 sm:gap-3 sm:p-5">
                     <div className="min-w-0">
-                      <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                      <p className="truncate text-[11px] font-medium tracking-wide text-muted-foreground uppercase sm:text-xs">
                         {m.label}
                       </p>
-                      <p className="mt-1.5 truncate text-2xl font-semibold tracking-tight text-navy">
+                      <p className="mt-1.5 truncate text-xl font-semibold tracking-tight text-navy tabular-nums sm:text-2xl">
                         {m.value}
                       </p>
                       {m.hint ? (
@@ -59,7 +59,7 @@ export function WelcomeStatsSection({
                         </p>
                       ) : null}
                     </div>
-                    <span className="rounded-lg bg-secondary p-2.5 text-navy transition-colors group-hover:bg-brand group-hover:text-brand-foreground">
+                    <span className="hidden shrink-0 rounded-lg bg-secondary p-2.5 text-navy sm:inline-flex transition-colors group-hover:bg-brand group-hover:text-brand-foreground">
                       <Icon className="size-4" />
                     </span>
                   </CardContent>

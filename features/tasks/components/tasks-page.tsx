@@ -54,6 +54,7 @@ import {
   OFFICE_TASK_PRIORITY_OPTIONS,
 } from "@/lib/validations/tasks.schema";
 import { isOpenTaskStatus, normalizeTaskStatus } from "@/features/tasks/lib/status";
+import { ListSkeleton } from "@/shared/components/feedback/skeleton";
 
 type ListResponse = {
   data: OfficeTaskSummary[];
@@ -403,14 +404,7 @@ export function TasksPage({ user }: { user: PublicUser }) {
           ) : null}
 
           {loading ? (
-            <div className="space-y-2">
-              {[1, 2, 3].map((i) => (
-                <div
-                  key={i}
-                  className="h-14 animate-pulse rounded-xl border border-border/60 bg-muted/40"
-                />
-              ))}
-            </div>
+            <ListSkeleton />
           ) : rows.length === 0 ? (
             <EmptyState icon={ListChecks}
               title={

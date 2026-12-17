@@ -53,6 +53,7 @@ import {
   type HearingCaseInfo,
 } from "@/features/hearings/lib/case-label";
 import { cn } from "@/lib/utils/cn";
+import { TableSkeletonRows } from "@/shared/components/feedback/skeleton";
 
 type HearingRow = HearingSummary & { case: HearingCaseInfo | null };
 type ListResponse = {
@@ -423,13 +424,7 @@ export function HearingsPage({ user }: { user: PublicUser }) {
             </TableHeader>
             <TableBody>
               {loading
-                ? Array.from({ length: 6 }).map((_, i) => (
-                    <TableRow key={i}>
-                      <TableCell colSpan={7}>
-                        <div className="h-8 animate-pulse rounded bg-muted" />
-                      </TableCell>
-                    </TableRow>
-                  ))
+                ? <TableSkeletonRows rows={6} cols={7} />
                 : groups.map((g) => (
                     <Fragment key={g.key}>
                       <TableRow className="bg-muted/50 hover:bg-muted/50">

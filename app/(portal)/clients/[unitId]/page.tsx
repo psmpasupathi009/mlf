@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import { getSessionUser } from "@/lib/auth/session-user";
 import { ForbiddenState } from "@/shared/components/feedback/forbidden-state";
 import { ClientDetailPage } from "@/features/clients/components/client-detail-page";
 import { isModuleEnabled } from "@/config/company/modules";
+
+export const metadata: Metadata = { title: "Client details" };
 
 export default async function Page({
   params,

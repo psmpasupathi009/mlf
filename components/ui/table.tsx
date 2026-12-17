@@ -23,7 +23,7 @@ function Table({
 }
 
 function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
-  return <thead className={cn("bg-muted/60 [&_tr]:border-b", className)} {...props} />;
+  return <thead className={cn("bg-muted/50 [&_tr]:border-b [&_tr]:hover:bg-transparent", className)} {...props} />;
 }
 
 function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
@@ -34,7 +34,7 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
   return (
     <tr
       className={cn(
-        "border-b border-border transition-colors hover:bg-muted/40",
+        "border-b border-border/70 transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted",
         className
       )}
       {...props}
@@ -46,7 +46,7 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
   return (
     <th
       className={cn(
-        "h-10 px-2.5 text-left align-middle text-[11px] font-semibold uppercase tracking-wide text-muted-foreground sm:h-11 sm:px-3 sm:text-xs",
+        "h-10 px-2.5 text-left align-middle text-[11px] font-semibold whitespace-nowrap uppercase tracking-wide text-muted-foreground sm:h-11 sm:px-3 sm:text-xs [&.text-right]:text-right",
         className
       )}
       {...props}

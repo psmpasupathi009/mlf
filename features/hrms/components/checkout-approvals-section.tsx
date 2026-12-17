@@ -19,6 +19,7 @@ import {
 import { apiFetch, getErrorMessage } from "@/lib/api/client";
 import { cn } from "@/lib/utils/cn";
 import type { CheckoutRequestSummary } from "@/features/hrms/server/checkout-request-serialize";
+import { ListSkeleton } from "@/shared/components/feedback/skeleton";
 
 type ListBody = { data: CheckoutRequestSummary[]; meta: { total: number } };
 
@@ -114,7 +115,7 @@ export function CheckoutApprovalsSection({
       </CardHeader>
       <CardContent className="p-0">
         {loading ? (
-          <p className="px-5 py-10 text-center text-sm text-muted-foreground">Loading…</p>
+          <ListSkeleton className="p-4" />
         ) : rows.length === 0 ? (
           <p className="px-5 py-10 text-center text-sm text-muted-foreground">
             {tab === "pending" ? "No requests waiting." : "No decided requests yet."}

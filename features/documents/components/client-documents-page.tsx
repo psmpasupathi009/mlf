@@ -20,6 +20,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { DOCUMENT_TYPE_LABELS } from "@/lib/validations/documents.schema";
+import { ListSkeleton } from "@/shared/components/feedback/skeleton";
 
 export function ClientDocumentsPage({ user }: { user: PublicUser }) {
   const [docs, setDocs] = useState<DocumentSummary[]>([]);
@@ -80,7 +81,7 @@ export function ClientDocumentsPage({ user }: { user: PublicUser }) {
       />
 
       {loading ? (
-        <p className="text-sm text-muted-foreground">Loading…</p>
+        <ListSkeleton />
       ) : docs.length === 0 ? (
         <EmptyState icon={FileText}
           title="No documents yet"

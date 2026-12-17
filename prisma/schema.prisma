@@ -622,6 +622,8 @@ model OfficeTask {
   @@index([dueDate])
   @@index([status])
   @@index([assigneeId])
+  /// "My tasks", logout gate and dashboard pending-work all filter by unit id.
+  @@index([assigneeUnitId, status])
   @@index([caseUnitId])
   @@index([createdById])
 }

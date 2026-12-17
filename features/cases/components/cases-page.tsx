@@ -43,6 +43,7 @@ import { CasesBoard } from "@/features/cases/components/cases-board";
 import { useDebouncedValue } from "@/shared/hooks/use-debounced-value";
 import { cn } from "@/lib/utils/cn";
 import { CASE_TYPES } from "@/config/company/case-types";
+import { TableSkeletonRows } from "@/shared/components/feedback/skeleton";
 
 type CaseRow = CaseSummary & { clientName: string | null };
 type ListResponse = {
@@ -511,13 +512,7 @@ export function CasesPage({ user }: { user: PublicUser }) {
             </TableHeader>
             <TableBody>
               {loading
-                ? Array.from({ length: 5 }).map((_, i) => (
-                    <TableRow key={i}>
-                      <TableCell colSpan={7}>
-                        <div className="h-8 animate-pulse rounded bg-muted" />
-                      </TableCell>
-                    </TableRow>
-                  ))
+                ? <TableSkeletonRows rows={5} cols={7} />
                 : rows.map((c) => {
                     return (
                     <TableRow key={c.unitId}>

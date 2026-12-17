@@ -39,6 +39,7 @@ import type { UserRole } from "@prisma/client";
 import { useDebouncedValue } from "@/shared/hooks/use-debounced-value";
 import { cn } from "@/lib/utils/cn";
 import { PersonChip } from "@/shared/components/user/person-chip";
+import { TableSkeletonRows } from "@/shared/components/feedback/skeleton";
 
 type ListResponse = {
   data: EmployeeSummary[];
@@ -290,13 +291,7 @@ export function EmployeesPage({ user }: { user: PublicUser }) {
             </TableHeader>
             <TableBody>
               {loading && rows.length === 0
-                ? Array.from({ length: 5 }).map((_, i) => (
-                    <TableRow key={`sk-${i}`}>
-                      <TableCell colSpan={8}>
-                        <div className="h-10 animate-pulse rounded-md bg-muted/60" />
-                      </TableCell>
-                    </TableRow>
-                  ))
+                ? <TableSkeletonRows rows={5} cols={8} />
                 : rows.map((emp) => (
                     <TableRow key={emp.unitId} className={cn(!emp.isActive && "opacity-70")}>
                       <TableCell>

@@ -19,6 +19,7 @@ import {
 } from "@/config/company/permissions-defaults";
 import type { UserRole } from "@prisma/client";
 import { cn } from "@/lib/utils/cn";
+import { ListSkeleton } from "@/shared/components/feedback/skeleton";
 
 type Catalog = { module: string; action: string }[];
 type MatrixRow = {
@@ -237,7 +238,7 @@ export function PermissionsMatrixPage({ user }: { user: PublicUser }) {
       ) : null}
 
       {loading ? (
-        <p className="text-sm text-muted-foreground">Loading…</p>
+        <ListSkeleton rows={5} />
       ) : (
         <div className="space-y-5">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">

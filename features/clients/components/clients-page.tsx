@@ -27,6 +27,7 @@ import { ClientFormDialog } from "@/features/clients/components/client-form-dial
 import { ClientRowActions } from "@/features/clients/components/client-row-actions";
 import { useDebouncedValue } from "@/shared/hooks/use-debounced-value";
 import { Download, Users } from "lucide-react";
+import { TableSkeletonRows } from "@/shared/components/feedback/skeleton";
 
 type ListResponse = { data: ClientSummary[]; meta: { page: number; pageSize: number; total: number } };
 
@@ -180,13 +181,7 @@ export function ClientsPage({ user }: { user: PublicUser }) {
             </TableHeader>
             <TableBody>
               {loading && rows.length === 0
-                ? Array.from({ length: 5 }).map((_, i) => (
-                    <TableRow key={`sk-${i}`}>
-                      <TableCell colSpan={6}>
-                        <div className="h-10 animate-pulse rounded-md bg-muted/60" />
-                      </TableCell>
-                    </TableRow>
-                  ))
+                ? <TableSkeletonRows rows={5} cols={6} />
                 : rows.map((c) => {
                     const secondary = locationLine(c);
                     return (

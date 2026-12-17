@@ -23,11 +23,26 @@ export function WelcomeHero({
   canRegisterCase,
   canAddPayment,
 }: WelcomeHeroProps) {
+  const actions = [
+    canBookAppointment && { href: "/appointments?new=1", label: "Book appointment" },
+    canCreateClient && { href: "/clients?new=1", label: "New client" },
+    canRegisterCase && { href: "/cases?new=1", label: "Register case" },
+    canAddPayment && { href: "/accounts?new=1", label: "Add payment" },
+  ].filter((a): a is { href: string; label: string } => Boolean(a));
+
   return (
     <div
-      className="overflow-hidden rounded-2xl border border-brand/30 text-brand-foreground shadow-sm"
+      className="relative animate-rise-in overflow-hidden rounded-2xl border border-brand/30 text-brand-foreground shadow-md shadow-brand/15"
       style={{ backgroundColor: "var(--brand)" }}
     >
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -top-24 -right-16 size-72 rounded-full bg-gold/20 blur-3xl"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-gold/60 to-transparent"
+      />
       <div className="relative px-4 py-5 sm:px-6 sm:py-6 md:px-7 md:py-7">
         <div className="relative flex flex-col gap-4 sm:gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0 flex-1">
@@ -48,60 +63,28 @@ export function WelcomeHero({
             </p>
           </div>
 
-          <div className="flex w-full shrink-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center lg:w-auto lg:justify-end">
-            {canBookAppointment ? (
-              <Button
-                asChild
-                size="sm"
-                variant="on-brand-solid"
-                className="w-full shrink-0 sm:w-auto"
-              >
-                <Link href="/appointments?new=1">
-                  <Plus className="size-4" />
-                  Book appointment
-                </Link>
-              </Button>
-            ) : null}
-            {canCreateClient ? (
-              <Button
-                asChild
-                size="sm"
-                variant="on-brand-solid"
-                className="w-full shrink-0 sm:w-auto"
-              >
-                <Link href="/clients?new=1">
-                  <Plus className="size-4" />
-                  New client
-                </Link>
-              </Button>
-            ) : null}
-            {canRegisterCase ? (
-              <Button
-                asChild
-                size="sm"
-                variant="on-brand-solid"
-                className="w-full shrink-0 sm:w-auto"
-              >
-                <Link href="/cases?new=1">
-                  <Plus className="size-4" />
-                  Register case
-                </Link>
-              </Button>
-            ) : null}
-            {canAddPayment ? (
-              <Button
-                asChild
-                size="sm"
-                variant="on-brand-solid"
-                className="w-full shrink-0 sm:w-auto"
-              >
-                <Link href="/accounts?new=1">
-                  <Plus className="size-4" />
-                  Add payment
-                </Link>
-              </Button>
-            ) : null}
-          </div>
+          {actions.length ? (
+            <div className="grid w-full shrink-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center lg:justify-end">
+              {actions.map((a, i) => (
+                <Button
+                  key={a.href}
+                  asChild
+                  size="sm"
+                  variant={i === 0 ? "on-brand-solid" : "on-brand"}
+                  className={
+                    i === 0 && actions.length % 2 === 1
+                      ? "col-span-2 w-full sm:w-auto"
+                      : "w-full sm:w-auto"
+                  }
+                >
+                  <Link href={a.href}>
+                    <Plus className="size-4" />
+                    {a.label}
+                  </Link>
+                </Button>
+              ))}
+            </div>
+          ) : null}
         </div>
       </div>
     </div>

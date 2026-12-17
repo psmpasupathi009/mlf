@@ -38,6 +38,7 @@ import {
   DAK_DIRECTION_OPTIONS,
   DAK_MODE_OPTIONS,
 } from "@/lib/validations/dak.schema";
+import { TableSkeletonRows } from "@/shared/components/feedback/skeleton";
 
 type ListResponse = {
   data: DakSummary[];
@@ -131,8 +132,8 @@ export function DakPage({ user }: { user: PublicUser }) {
   return (
     <section>
       <PageHeader
-        title="Dak register"
-        description="Incoming and outgoing postal / courier book for the office."
+        title="Postal"
+        description="Dak register — incoming and outgoing post and courier for the office."
         actions={
           <>
             {canExport ? (
@@ -299,13 +300,7 @@ export function DakPage({ user }: { user: PublicUser }) {
             </TableHeader>
             <TableBody>
               {loading && rows.length === 0
-                ? Array.from({ length: 5 }).map((_, i) => (
-                    <TableRow key={`sk-${i}`}>
-                      <TableCell colSpan={6}>
-                        <div className="h-10 animate-pulse rounded-md bg-muted/60" />
-                      </TableCell>
-                    </TableRow>
-                  ))
+                ? <TableSkeletonRows rows={5} cols={6} />
                 : rows.map((row) => (
                     <TableRow key={row.unitId}>
                       <TableCell className="hidden md:table-cell">
