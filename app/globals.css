@@ -350,8 +350,11 @@ body {
   .rise,
   .fade-in-slow,
   .spin-slow,
-  .marquee-track,
   .reveal {
     animation: none !important;
+  }
+  /* Name tickers keep scrolling (slower) even with Reduce motion on; hover still pauses them */
+  .marquee-track {
+    animation: site-marquee 70s linear infinite !important;
   }
 }

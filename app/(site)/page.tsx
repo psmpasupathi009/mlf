@@ -257,16 +257,11 @@ export default async function HomePage() {
           <KolamPattern id="kolam-graced" className="text-gold/[0.12]" />
           <div className="relative">
             <Eyebrow className="justify-center">{home.gracedTitle[lang]}</Eyebrow>
-            <ul className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-              {home.graced.map((g) => (
-                <li key={g.en} className="flex flex-col items-center gap-3">
-                  <span aria-hidden className="size-2 rotate-45 bg-gold" />
-                  <span className="font-display text-xl leading-snug font-medium text-navy md:text-2xl in-data-[lang=ta]:text-lg">
-                    {g[lang]}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            {/* Only 4 names: repeat them so one copy is always wider than the box (no gap in the loop) */}
+            <Marquee
+              items={[...home.graced, ...home.graced].map((g) => g[lang])}
+              className="mt-8 font-display text-xl font-medium text-navy [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)] md:text-2xl in-data-[lang=ta]:text-lg"
+            />
           </div>
         </div>
       </section>
