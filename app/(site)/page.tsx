@@ -23,20 +23,20 @@ export default async function HomePage() {
   return (
     <>
       {/* ───────────── Hero ───────────── */}
-      {/* Fills the first screen (viewport minus header: 4rem phone, 7.25rem desktop) */}
-      <section className="relative isolate flex min-h-[calc(100svh-4rem)] items-center overflow-hidden md:min-h-[calc(100svh-7.25rem)]">
+      {/* Hero + places ticker fill the first screen (viewport minus header: 4rem phone, 7.25rem desktop) */}
+      <section className="relative isolate flex min-h-[calc(100svh-4rem)] flex-col overflow-hidden md:min-h-[calc(100svh-7.25rem)]">
         <KolamPattern id="kolam-hero" className="-z-10 text-navy/[0.07]" />
         <div
           aria-hidden
           className="absolute -top-40 -right-40 -z-10 size-[36rem] rounded-full bg-gold/15 blur-3xl"
         />
-        <div className="mx-auto grid w-full max-w-7xl items-center gap-12 px-4 py-10 md:px-6 md:py-12 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
+        <div className="mx-auto my-auto grid w-full max-w-7xl items-center gap-12 px-4 py-10 md:px-6 md:py-10 lg:[@media(max-height:820px)]:py-6 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
           <div>
             <div className="rise" style={{ "--d": 0 } as React.CSSProperties}>
               <Eyebrow>{home.eyebrow[lang]}</Eyebrow>
             </div>
             <h1
-              className="rise mt-6 font-display text-[2.6rem] leading-[1.04] font-semibold tracking-tight text-balance text-(--site-ink) sm:text-6xl lg:text-[4.4rem] in-data-[lang=ta]:text-[2rem] in-data-[lang=ta]:leading-[1.3] in-data-[lang=ta]:sm:text-5xl in-data-[lang=ta]:lg:text-[3.2rem]"
+              className="rise mt-6 font-display text-[2.6rem] leading-[1.04] font-semibold tracking-tight text-balance text-(--site-ink) sm:text-6xl lg:text-[4.4rem] lg:[@media(max-height:820px)]:text-[3.5rem] in-data-[lang=ta]:text-[2rem] in-data-[lang=ta]:leading-[1.3] in-data-[lang=ta]:sm:text-5xl in-data-[lang=ta]:lg:text-[3.2rem]"
               style={{ "--d": 1 } as React.CSSProperties}
             >
               {before}
@@ -95,7 +95,7 @@ export default async function HomePage() {
           </div>
 
           {/* Arch collage */}
-          <div className="relative mx-auto w-full max-w-[26rem] pb-20 sm:max-w-[32rem] sm:pb-24 lg:mr-0 lg:max-w-[38rem]">
+          <div className="relative mx-auto w-full max-w-[26rem] pb-20 sm:max-w-[32rem] sm:pb-24 lg:mr-0 lg:max-w-[38rem] lg:[@media(max-height:820px)]:max-w-[31rem] lg:[@media(max-height:820px)]:pb-16">
             <HeroSlider
               label={home.heroSliderLabel[lang]}
               className="fade-in-slow aspect-[4/3] rounded-t-[5rem] rounded-b-[1.25rem] shadow-2xl ring-1 shadow-brand/25 ring-black/5 sm:rounded-t-[7rem]"
@@ -130,17 +130,17 @@ export default async function HomePage() {
             </div>
             <SinceStamp
               text={home.stamp[lang]}
-              className="rise absolute -top-12 -right-3 size-24 sm:-right-8 md:size-28"
+              className="rise absolute -top-12 -right-3 size-24 sm:-right-5 md:size-28 min-[1360px]:-right-8"
             />
           </div>
         </div>
-      </section>
 
-      {/* ───────────── Ticker ───────────── */}
-      <Marquee
-        items={home.marquee.map((m) => m[lang])}
-        className="border-y border-white/10 bg-brand py-4 font-display text-lg text-white/90 italic md:text-xl in-data-[lang=ta]:not-italic"
-      />
+        {/* Places ticker pinned to the bottom of the first screen */}
+        <Marquee
+          items={home.marquee.map((m) => m[lang])}
+          className="relative z-10 border-y border-white/10 bg-brand py-3.5 font-display text-base text-white/90 italic md:py-4 md:text-xl in-data-[lang=ta]:not-italic"
+        />
+      </section>
 
       {/* ───────────── Who we are ───────────── */}
       <section className="mx-auto max-w-7xl px-4 py-20 md:px-6 md:py-28">
