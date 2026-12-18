@@ -166,6 +166,23 @@ export const home = {
     ta: "பணம், அதிகாரம் அல்லது செல்வாக்கு இல்லை என்ற ஒரே காரணத்திற்காக யாருக்கும் நீதி மறுக்கப்படக் கூடாது.",
   },
   quoteBy: { en: "Our fundamental belief", ta: "எங்கள் அடிப்படை நம்பிக்கை" },
+  leaderEyebrow: { en: "People’s voice", ta: "மக்களின் குரல்" },
+  leaderTitle: {
+    en: "Carrying people’s concerns to national leaders",
+    ta: "மக்களின் கோரிக்கைகளைத் தேசியத் தலைவர்களிடம் கொண்டு செல்கிறோம்",
+  },
+  leaderBody: {
+    en: "What we hear in villages and camps does not stay there. Our team met Shri Rahul Gandhi and presented a representation on behalf of the people we serve.",
+    ta: "கிராமங்களிலும் முகாம்களிலும் நாங்கள் கேட்பவை அங்கேயே நின்றுவிடுவதில்லை. எங்கள் குழு திரு. ராகுல் காந்தி அவர்களைச் சந்தித்து, நாங்கள் பணியாற்றும் மக்களின் சார்பில் கோரிக்கை மனு அளித்தது.",
+  },
+  leaderCaptionMain: {
+    en: "Presenting a representation to Shri Rahul Gandhi",
+    ta: "திரு. ராகுல் காந்தி அவர்களிடம் கோரிக்கை மனு அளித்தல்",
+  },
+  leaderCaptionSmall: {
+    en: "With Shri Rahul Gandhi",
+    ta: "திரு. ராகுல் காந்தி அவர்களுடன்",
+  },
   galleryTitle: { en: "From the field", ta: "களத்திலிருந்து" },
   ctaTitle: {
     en: "Need legal help, or want a legal aid camp in your village?",
@@ -716,12 +733,12 @@ export const gallery: GalleryItem[] = [
     ta: "பொது ஊர்வலம்",
   }),
   g("meeting-delegation-1", 960, 720, "events", {
-    en: "Meeting with national leaders",
-    ta: "தேசியத் தலைவர்களுடன் சந்திப்பு",
+    en: "With Shri Rahul Gandhi",
+    ta: "திரு. ராகுல் காந்தி அவர்களுடன்",
   }),
   g("meeting-delegation-2", 960, 640, "events", {
-    en: "Presenting a representation on behalf of the people",
-    ta: "மக்கள் சார்பில் கோரிக்கை மனு அளித்தல்",
+    en: "Presenting a representation to Shri Rahul Gandhi on behalf of the people",
+    ta: "மக்கள் சார்பில் திரு. ராகுல் காந்தி அவர்களிடம் கோரிக்கை மனு அளித்தல்",
   }),
   g("news-microfinance-petition", 780, 960, "news", {
     en: "Petition seeking action against harassment of borrowers by private finance staff, Gobi",

@@ -93,22 +93,22 @@ export default async function HomePage() {
           </div>
 
           {/* Arch collage */}
-          <div className="relative mx-auto w-full max-w-[22rem] sm:max-w-[30rem] lg:mr-0 lg:max-w-[34rem]">
-            <figure className="fade-in-slow arch relative aspect-[4/5] overflow-hidden bg-brand shadow-2xl ring-1 shadow-brand/25 ring-black/5" style={{ "--d": 1 } as React.CSSProperties}>
+          <div className="relative mx-auto w-full max-w-[26rem] sm:max-w-[32rem] lg:mr-0 lg:max-w-[38rem]">
+            <figure className="fade-in-slow relative aspect-[4/3] overflow-hidden rounded-t-[5rem] rounded-b-[1.25rem] bg-brand shadow-2xl ring-1 shadow-brand/25 ring-black/5 sm:rounded-t-[7rem]" style={{ "--d": 1 } as React.CSSProperties}>
               <Image
-                src="/images/gallery/tribal-camp-asanur-2022.jpeg"
-                alt={home.heroCaption[lang]}
+                src="/images/gallery/meeting-delegation-1.jpeg"
+                alt={home.leaderCaptionSmall[lang]}
                 fill
                 priority
                 sizes="(min-width: 1024px) 34rem, 90vw"
-                className="object-cover object-[62%_center]"
+                className="object-cover object-top"
               />
               <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent pt-16 pr-5 pb-5 pl-[44%] text-right text-xs leading-snug text-white/90 sm:text-sm">
-                {home.heroCaption[lang]}
+                {home.leaderCaptionSmall[lang]}
               </figcaption>
             </figure>
             <div
-              className="rise absolute -bottom-8 -left-4 w-[42%] overflow-hidden rounded-2xl border-[6px] border-paper shadow-xl sm:-left-10"
+              className="rise absolute -bottom-10 -left-4 w-[34%] overflow-hidden rounded-2xl border-[6px] border-paper shadow-xl sm:-left-10"
               style={{ "--d": 4 } as React.CSSProperties}
             >
               <div className="relative aspect-square">
@@ -123,7 +123,7 @@ export default async function HomePage() {
             </div>
             <SinceStamp
               text={home.stamp[lang]}
-              className="rise absolute -top-6 -right-2 sm:-right-8"
+              className="rise absolute -top-12 -right-3 size-24 sm:-right-8 md:size-28"
             />
           </div>
         </div>
@@ -260,6 +260,42 @@ export default async function HomePage() {
                 </li>
               ))}
             </ul>
+          </div>
+        </div>
+      </section>
+
+      {/* ───────────── People's voice ───────────── */}
+      <section className="mx-auto max-w-7xl px-4 pb-20 md:px-6 md:pb-28">
+        <div className="grid items-center gap-12 lg:grid-cols-[1.25fr_1fr] lg:gap-16">
+          <div className="reveal relative">
+            <figure className="relative aspect-[3/2] overflow-hidden rounded-[1.75rem] shadow-2xl ring-1 shadow-brand/20 ring-black/5">
+              <Image
+                src="/images/gallery/meeting-delegation-2.jpeg"
+                alt={home.leaderCaptionMain[lang]}
+                fill
+                sizes="(min-width: 1024px) 50vw, 100vw"
+                className="object-cover"
+              />
+              <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent pt-14 pr-5 pb-4 pl-5 text-sm text-white/90 sm:pl-[42%] sm:text-right">
+                {home.leaderCaptionMain[lang]}
+              </figcaption>
+            </figure>
+          </div>
+          <div className="reveal">
+            <Eyebrow>{home.leaderEyebrow[lang]}</Eyebrow>
+            <h2 className="mt-4 font-display text-4xl leading-tight font-semibold text-balance text-navy md:text-5xl in-data-[lang=ta]:text-2xl in-data-[lang=ta]:md:text-3xl">
+              {home.leaderTitle[lang]}
+            </h2>
+            <p className="mt-6 text-lg leading-relaxed text-foreground/80">
+              {home.leaderBody[lang]}
+            </p>
+            <Link
+              href="/gallery"
+              className="group mt-6 inline-flex items-center gap-2 font-medium text-navy underline decoration-gold decoration-2 underline-offset-8 hover:decoration-navy"
+            >
+              {ui.viewGallery[lang]}
+              <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
+            </Link>
           </div>
         </div>
       </section>

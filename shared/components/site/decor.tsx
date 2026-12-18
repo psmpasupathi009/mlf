@@ -71,7 +71,7 @@ export function SinceStamp({
           </textPath>
         </text>
       </svg>
-      <svg viewBox="0 0 48 48" className="size-11 md:size-12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <svg viewBox="0 0 48 48" className="size-[38%]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M24 6v34M14 40h20M10 12h28" />
         <path d="M10 12 4 26a6 6 0 0 0 12 0L10 12ZM38 12l-6 14a6 6 0 0 0 12 0L38 12Z" />
         <circle cx="24" cy="6" r="1.5" fill="currentColor" />
