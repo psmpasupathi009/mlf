@@ -37,7 +37,7 @@ flowchart TB
   end
 
   subgraph matters [Matters]
-    cse["Cases CSE"]
+    cse["Cases MLF"]
     hrg["Hearings HRG"]
     docs["Documents DOC"]
     diary["Day board"]
@@ -108,7 +108,7 @@ sequenceDiagram
   Sys-->>Call: Notify Confirm your appointment if portal
   Staff->>Sys: Or client Confirm coming
   alt Converts to matter
-    Staff->>Sys: convert-case enquiry CSE
+    Staff->>Sys: convert-case enquiry MLF
     Staff->>Sys: Hearings docs fees tasks
   else Cancel
     Staff->>Sys: Cancel APT slot frees
@@ -124,7 +124,7 @@ sequenceDiagram
 | 5 | Window opens (`APPOINTMENT_CONFIRM_WINDOW_HOURS`) | Cron notifies both sides |
 | 6 | Client or staff presses **Confirm coming** | `confirmedAt` |
 | 7 | Or **Cancel** → slot free | `status: cancelled` |
-| 8 | Optional **convert-case** → enquiry case | `CSE` |
+| 8 | Optional **convert-case** → enquiry case | `MLF` |
 | 9 | Case → hearings → day board → SMS | `HRG` · `/diary` |
 | 10 | Docs, fees, tasks, postal as needed | `DOC` `PAY` `TSK` `DAK` |
 
@@ -224,7 +224,7 @@ flowchart LR
 |--------|--------|------------|
 | Employee | `EMP` | `POST /api/employees` |
 | Client | `CLI` | `POST /api/clients` |
-| Case | `CSE` | `POST /api/cases` |
+| Case | `MLF` | `POST /api/cases` |
 | Hearing | `HRG` | `POST /api/cases/.../hearings` |
 | Appointment | `APT` | `POST /api/appointments` |
 | Payment | `PAY` | `POST /api/accounts` |

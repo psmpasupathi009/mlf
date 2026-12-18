@@ -60,7 +60,7 @@ describe("createExpenseFieldsSchema", () => {
         const parsed = createExpenseFieldsSchema.safeParse({
           ...base,
           kind,
-          ...(kind === "case" ? { caseUnitId: "CSE-00001" } : {}),
+          ...(kind === "case" ? { caseUnitId: "MLF-00001" } : {}),
           category,
           ...(category === "others" ? { otherCategory: "Courier" } : {}),
         });

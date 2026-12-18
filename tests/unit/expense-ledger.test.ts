@@ -42,10 +42,10 @@ const { buildClientRows, buildLedgerEntries, expenseLedgerForCase } = await impo
 
 const d = (s: string) => new Date(`${s}T10:00:00.000Z`);
 const pay = (unitId: string, type: string, amount: number, date: string, status = "paid") => ({
-  unitId, type, amount, status, caseUnitId: "CSE-1", paidOn: d(date), createdAt: d(date), notes: null,
+  unitId, type, amount, status, caseUnitId: "MLF-1", paidOn: d(date), createdAt: d(date), notes: null,
 });
 const exp = (unitId: string, category: string, amount: number, date: string, extra: any = {}) => ({
-  unitId, category, otherCategory: null, amount, caseUnitId: "CSE-1", kind: "case", voidedAt: null,
+  unitId, category, otherCategory: null, amount, caseUnitId: "MLF-1", kind: "case", voidedAt: null,
   expenseDate: d(date), createdAt: d(date), description: "", ...extra,
 });
 
@@ -57,7 +57,7 @@ describe("case expense account", () => {
     expenses.push(exp("EXP-2", "batta_process", 1200, "2026-12-10"));
     expenses.push(exp("EXP-1", "court_fee", 500, "2026-12-03"));
 
-    const l = await expenseLedgerForCase("CSE-1");
+    const l = await expenseLedgerForCase("MLF-1");
     expect(l).toMatchObject({ received: 5000, spent: 1700, balance: 3300 });
     expect(l.entries.map((e) => [e.unitId, e.kind, e.runningBalance])).toEqual([
       ["PAY-1", "credit", 5000],
@@ -79,7 +79,7 @@ describe("case expense account", () => {
     expenses.push(exp("EXP-V", "court_fee", 999, "2026-12-03", { voidedAt: d("2026-12-04") }));
     expenses.push(exp("OFF-1", "stationery", 50, "2026-12-03", { kind: "office" }));
 
-    const l = await expenseLedgerForCase("CSE-1");
+    const l = await expenseLedgerForCase("MLF-1");
     expect(l).toMatchObject({ received: 1000, spent: 300, balance: 700, pendingReceived: 700 });
     expect(l.entries.map((e) => e.unitId)).toEqual(["PAY-1", "EXP-1"]);
   });
@@ -95,22 +95,22 @@ describe("case expense account", () => {
   it("client view: one row per case + not-linked row + totals", () => {
     const r = buildClientRows(
       [
-        { caseUnitId: "CSE-1", amount: 5000 },
-        { caseUnitId: "CSE-2", amount: 1000 },
+        { caseUnitId: "MLF-1", amount: 5000 },
+        { caseUnitId: "MLF-2", amount: 1000 },
         { caseUnitId: null, amount: 200 },
       ],
       [
-        { caseUnitId: "CSE-1", amount: 1700 },
-        { caseUnitId: "CSE-2", amount: 1500 },
+        { caseUnitId: "MLF-1", amount: 1700 },
+        { caseUnitId: "MLF-2", amount: 1500 },
       ],
       new Map([
-        ["CSE-1", "OS 98/25"],
-        ["CSE-2", "CS 12/26"],
+        ["MLF-1", "OS 98/25"],
+        ["MLF-2", "CS 12/26"],
       ])
     );
     expect(r.rows).toEqual([
-      { caseUnitId: "CSE-2", caseLabel: "CS 12/26", received: 1000, spent: 1500, balance: -500 },
-      { caseUnitId: "CSE-1", caseLabel: "OS 98/25", received: 5000, spent: 1700, balance: 3300 },
+      { caseUnitId: "MLF-2", caseLabel: "CS 12/26", received: 1000, spent: 1500, balance: -500 },
+      { caseUnitId: "MLF-1", caseLabel: "OS 98/25", received: 5000, spent: 1700, balance: 3300 },
       { caseUnitId: null, caseLabel: "Not linked to a case", received: 200, spent: 0, balance: 200 },
     ]);
     expect(r).toMatchObject({ received: 6200, spent: 3200, balance: 3000 });
@@ -124,16 +124,16 @@ describe("case expense account", () => {
     delete fresh.voidedAt;
     expenses.push(fresh, exp("EXP-10", "notary", 50, "2026-12-03", { voidedAt: d("2026-12-04") }));
 
-    const l = await expenseLedgerForCase("CSE-1");
+    const l = await expenseLedgerForCase("MLF-1");
     expect(l).toMatchObject({ received: 1000, spent: 400, balance: 600 });
   });
 
   it("queries only case expenses and only paid expense-money purposes", async () => {
     calls.length = 0;
-    await expenseLedgerForCase("CSE-1");
+    await expenseLedgerForCase("MLF-1");
     const debit = calls.find((c) => c.model === "officeExpense")!.args.where;
     const credit = calls.find((c) => c.model === "cashPayment")!.args.where;
-    expect(debit).toMatchObject({ caseUnitId: "CSE-1", kind: "case" });
+    expect(debit).toMatchObject({ caseUnitId: "MLF-1", kind: "case" });
     expect(debit.OR).toEqual([{ voidedAt: null }, { voidedAt: { isSet: false } }]);
     expect(credit.status).toBe("paid");
     expect(credit.type.in).toContain("expense_advance");

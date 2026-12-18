@@ -273,7 +273,7 @@ export function PaymentFormDialog({
                 id="pay-case"
                 value={caseUnitId}
                 onChange={(e) => setCaseUnitId(e.target.value)}
-                placeholder="CSE-00001"
+                placeholder="MLF-00001"
               />
               {remaining != null ? (
                 <p className="text-xs text-muted-foreground">

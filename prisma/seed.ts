@@ -582,7 +582,7 @@ async function seedCases(
     const c = await prisma.case.create({ data: { ...shared, unitId } });
     byKey.set(c.unitId, { id: c.id, unitId: c.unitId });
     if (c.caseNumber) byKey.set(c.caseNumber, { id: c.id, unitId: c.unitId });
-    // Also alias CSV unitId labels (e.g. CSE-00001) used by other sample files
+    // Also alias CSV unitId labels (e.g. MLF-00001) used by other sample files
     if (row.unitId?.trim()) {
       byKey.set(row.unitId.trim(), { id: c.id, unitId: c.unitId });
     }

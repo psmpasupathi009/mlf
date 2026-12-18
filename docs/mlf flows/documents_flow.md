@@ -117,7 +117,7 @@ Client /documents  -->  same API, types limited, parent = own CLI
 
 | Parent | Staff | Client |
 |--------|-------|--------|
-| Case `CSE` | Panel upload | Via own cases / allowed types |
+| Case `MLF` | Panel upload | Via own cases / allowed types |
 | Client `CLI` | Panel upload | Own CLI on `/documents` |
 | Expense `EXP` | Bill on create | Not shown |
 

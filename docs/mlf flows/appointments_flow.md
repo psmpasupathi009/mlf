@@ -91,7 +91,7 @@ Booking advocate resolution: [`lib/appointments/booking-rules.ts`](../../lib/app
 | CSV import | Import dialog | `POST /api/appointments/import` |
 | Advocates | Picker | `GET /api/advocates` |
 
-**ID prefix:** `APT`. Convert creates `CSE` (enquiry).
+**ID prefix:** `APT`. Convert creates `MLF` (enquiry).
 
 ---
 

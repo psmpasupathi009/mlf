@@ -191,7 +191,7 @@ export const POST = apiHandler(async (request) => {
         userId: u.id,
         userUnitId: u.unitId,
         type: "dak_received",
-        title: `Dak ${created.direction === "in" ? "received" : "sent"}`,
+        title: `Postal ${created.direction === "in" ? "received" : "sent"}`,
         body: created.subject,
         href: "/dak",
         meta: { dakUnitId: created.unitId },

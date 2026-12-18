@@ -436,7 +436,7 @@ export const GET = apiHandler(async (request) => {
       orderBy: [{ entryDate: "desc" }, { createdAt: "desc" }],
       take: 5000,
     });
-    const sheet = workbook.addWorksheet("Dak");
+    const sheet = workbook.addWorksheet("Postal");
     sheet.columns = [
       { header: "unitId", key: "unitId", width: 14 },
       { header: "direction", key: "direction", width: 10 },

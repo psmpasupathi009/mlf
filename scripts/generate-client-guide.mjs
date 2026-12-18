@@ -205,7 +205,7 @@ const guide = {
       id: "7",
       title: "Cases, hearings & documents",
       paragraphs: [
-        "Cases track matters from enquiry through disposal. Each case links to a client and may have advocates, hearings, documents, and fee payments. Case IDs look like CSE-00001.",
+        "Cases track matters from enquiry through disposal. Each case links to a client and may have advocates, hearings, documents, and fee payments. Case IDs look like MLF-00001.",
       ],
       table: {
         headers: ["Status", "Meaning"],
@@ -396,7 +396,7 @@ const guide = {
       bullets: [
         "Dates: YYYY-MM-DD (IST). Appointment scheduledAt may be full ISO datetime.",
         "Mobile: 10 digits (system normalizes to 91…).",
-        "Link related rows with *UnitId columns only (CLI-…, CSE-…, etc.).",
+        "Link related rows with *UnitId columns only (CLI-…, MLF-…, etc.).",
         "Empty unitId on clients/cases/employees → auto-generated.",
         "Unknown extra columns are ignored (shown in dry-run).",
       ],
@@ -518,7 +518,7 @@ const guide = {
         ],
       },
       bullets: [
-        "Unit IDs: EMP employees · CLI clients · CSE cases · HRG hearings · APT appointments · PAY payments · DOC documents · DAK postal · TSK tasks · LVE leave · ATT attendance · NTF notifications · HOL holidays.",
+        "Unit IDs: EMP employees · CLI clients · MLF cases · HRG hearings · APT appointments · PAY payments · DOC documents · DAK postal · TSK tasks · LVE leave · ATT attendance · NTF notifications · HOL holidays.",
         "Always use these unit IDs in CSV imports and when speaking with support.",
       ],
     },
@@ -876,7 +876,7 @@ async function writeExcel() {
     [
       ["EMP", "Employees"],
       ["CLI", "Clients"],
-      ["CSE", "Cases"],
+      ["MLF", "Cases"],
       ["HRG", "Hearings"],
       ["APT", "Appointments"],
       ["PAY", "Payments"],

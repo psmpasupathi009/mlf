@@ -121,7 +121,7 @@ const TYPE_LABELS: Record<string, string> = {
   hearing_reminder: "Hearing reminder",
   hearing_adjourned: "Hearing adjourned",
   office_holiday: "Office holiday",
-  dak_received: "Dak",
+  dak_received: "Postal",
   document_uploaded: "Document uploaded",
   payment_recorded: "Payment recorded",
   payment_voided: "Payment voided",

@@ -98,7 +98,7 @@ export type CaseRefInput = {
   caseNumber?: string;
   caseYear?: string;
   cnr?: string;
-  /** Legacy: system id (CSE-00012). Used only when no number / CNR given. */
+  /** Legacy: system id (MLF-00012). Used only when no number / CNR given. */
   caseUnitId?: string;
   /** Optional court name (or part of it) to tell apart same number in different courts. */
   court?: string;

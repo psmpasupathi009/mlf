@@ -165,7 +165,7 @@ export const FILING_CHECKLIST_ITEMS = [
   { id: "vakalatnama", label: "Vakalatnama ready / filed" },
   { id: "petition_ready", label: "Petition / plaint ready" },
   { id: "court_fee", label: "Court fee / stamp paid" },
-  { id: "postal_dak", label: "Postal / dak entry" },
+  { id: "postal_dak", label: "Postal entry" },
   { id: "presented", label: "Presented at registry" },
   { id: "returned", label: "Returned (defect)" },
   { id: "re_presented", label: "Re-presented" },

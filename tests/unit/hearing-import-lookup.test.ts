@@ -26,10 +26,10 @@ function makeCase(p: Partial<ImportCaseRef> & { unitId: string }): ImportCaseRef
 }
 
 const cases = [
-  makeCase({ unitId: "CSE-1", caseNumber: "OS/123/2024", caseType: "Civil" }),
-  makeCase({ unitId: "CSE-2", caseNumber: "98", caseType: "OS", caseYear: 2025 }),
-  makeCase({ unitId: "CSE-3", caseNumber: "98", caseType: "OP", caseYear: 2025 }),
-  makeCase({ unitId: "CSE-4", caseNumber: "45/2023", caseType: "CRL.A", cnr: "TNER01-000123-2023" }),
+  makeCase({ unitId: "MLF-1", caseNumber: "OS/123/2024", caseType: "Civil" }),
+  makeCase({ unitId: "MLF-2", caseNumber: "98", caseType: "OS", caseYear: 2025 }),
+  makeCase({ unitId: "MLF-3", caseNumber: "98", caseType: "OP", caseYear: 2025 }),
+  makeCase({ unitId: "MLF-4", caseNumber: "45/2023", caseType: "CRL.A", cnr: "TNER01-000123-2023" }),
 ];
 
 describe("parseCaseRef", () => {
@@ -46,13 +46,13 @@ describe("matchCaseRef", () => {
   it("matches type + number + year columns to an embedded number", () => {
     expect(
       matchCaseRef(cases, { caseType: "OS", caseNumber: "123", caseYear: "2024" }).case?.unitId
-    ).toBe("CSE-1");
+    ).toBe("MLF-1");
   });
 
   it("tells apart same number under different case types", () => {
     expect(
       matchCaseRef(cases, { caseType: "OP", caseNumber: "98", caseYear: "2025" }).case?.unitId
-    ).toBe("CSE-3");
+    ).toBe("MLF-3");
   });
 
   it("reports an ambiguous number", () => {
@@ -68,17 +68,17 @@ describe("matchCaseRef", () => {
   });
 
   it("matches CNR first, ignoring dashes and case", () => {
-    expect(matchCaseRef(cases, { cnr: "tner01000123 2023" }).case?.unitId).toBe("CSE-4");
+    expect(matchCaseRef(cases, { cnr: "tner01000123 2023" }).case?.unitId).toBe("MLF-4");
   });
 
   it("matches dotted case types loosely", () => {
     expect(
       matchCaseRef(cases, { caseType: "Crl A", caseNumber: "45", caseYear: "2023" }).case?.unitId
-    ).toBe("CSE-4");
+    ).toBe("MLF-4");
   });
 
   it("still accepts the legacy system id", () => {
-    expect(matchCaseRef(cases, { caseUnitId: "CSE-2" }).case?.unitId).toBe("CSE-2");
+    expect(matchCaseRef(cases, { caseUnitId: "MLF-2" }).case?.unitId).toBe("MLF-2");
   });
 
   it("asks for a case reference when none is given", () => {

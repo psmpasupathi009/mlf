@@ -87,7 +87,7 @@ type Props = {
   onOpenChange: (open: boolean) => void;
   caseItem?: (CaseSummary & { clientName?: string | null }) | null;
   defaultClient?: { unitId: string; name: string } | null;
-  /** Called after save; for new cases, unitId is the created CSE id */
+  /** Called after save; for new cases, unitId is the created MLF id */
   onSaved: (createdUnitId?: string) => void;
 };
 
@@ -707,7 +707,7 @@ export function CaseFormDialog({
                 ? "Saving…"
                 : isEdit
                   ? "Save changes"
-                  : "Save & create CSE id"}
+                  : "Save & create MLF id"}
             </Button>
           </div>
         </DialogFooter>

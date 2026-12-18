@@ -17,7 +17,7 @@ Files in this folder are **symlinks** to `public/samples/*.sample.csv` — edit 
 | `cases.sample.csv` | Cases |
 | `hearings.sample.csv` | Hearings → Import hearings (case by caseType + caseNumber + caseYear, or cnr) |
 | `payments.sample.csv` | Accounts |
-| `dak.sample.csv` | Dak |
+| `postal.sample.csv` | Postal |
 | `tasks.sample.csv` | Tasks |
 | `appointments.sample.csv` | Appointments (bulk import UI) |
 

@@ -140,13 +140,13 @@ export function DakFormDialog({ open, onOpenChange, entry, onSaved }: Props) {
       setError(
         getErrorMessage(
           res.data as Record<string, unknown>,
-          isEdit ? "Failed to update dak entry" : "Failed to add dak entry"
+          isEdit ? "Failed to update postal entry" : "Failed to add postal entry"
         )
       );
       return;
     }
 
-    toast.success(isEdit ? "Dak entry updated" : "Dak entry added");
+    toast.success(isEdit ? "Postal entry updated" : "Postal entry added");
     onSaved();
     onOpenChange(false);
   }
@@ -155,9 +155,9 @@ export function DakFormDialog({ open, onOpenChange, entry, onSaved }: Props) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent size="md">
         <DialogHeader>
-          <DialogTitle>{isEdit ? "Edit dak entry" : "Add dak entry"}</DialogTitle>
+          <DialogTitle>{isEdit ? "Edit postal entry" : "Add postal entry"}</DialogTitle>
           <DialogDescription>
-            Register incoming or outgoing dak for the office postal book.
+            Register incoming or outgoing post for the office postal book.
           </DialogDescription>
         </DialogHeader>
         <DialogForm onSubmit={handleSubmit}>
@@ -189,7 +189,7 @@ export function DakFormDialog({ open, onOpenChange, entry, onSaved }: Props) {
             <Input
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
-              placeholder="What is this dak about?"
+              placeholder="What is this post about?"
               className="h-11"
             />
           </Field>

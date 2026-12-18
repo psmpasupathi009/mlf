@@ -107,7 +107,7 @@ Error:
 { "ok": false, "error": { "code": "UNAUTHORIZED", "message": "..." } }
 ```
 
-IDs in the app are **`unitId`** strings (`CLI-00001`, `CSE-00001`, …), never Mongo `_id`.
+IDs in the app are **`unitId`** strings (`CLI-00001`, `MLF-00001`, …), never Mongo `_id`.
 
 ### Auth flow
 

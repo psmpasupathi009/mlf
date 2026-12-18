@@ -15,12 +15,12 @@ How the MLF portal works: **pages → APIs → models**, and **which IDs** each 
 
 | Surface | Use |
 |---------|-----|
-| URLs, forms, CSV, API JSON, JWT `sub`, audit | Public `unitId` (`CLI-…`, `CSE-…`, `EMP-…`) |
+| URLs, forms, CSV, API JSON, JWT `sub`, audit | Public `unitId` (`CLI-…`, `MLF-…`, `EMP-…`) |
 | DB joins / writes inside API | Mongo ObjectId (`id`, `clientId`, …) |
 
 - Resolve `unitId` → row at the API boundary; never put ObjectIds in the UI.
 - Dual FK: write/clear `xId` + `xUnitId` together.
-- **No `registerId` field.** Office case/register id = `Case.unitId` (`CSE-#####`). Court: `caseNumber`, `filingNumber`, `cnr`.
+- **No `registerId` field.** Office case/register id = `Case.unitId` (`MLF-#####`). Court: `caseNumber`, `filingNumber`, `cnr`.
 
 ```mermaid
 flowchart LR
@@ -78,19 +78,19 @@ flowchart LR
 | Route | Page file | Feature | Primary APIs | IDs in play |
 |-------|-----------|---------|--------------|-------------|
 | `/login` | `app/(auth)/login/` | `features/auth` | `/api/auth/*` | `mobile`; JWT `sub` = `EMP` |
-| `/` | `app/(portal)/page.tsx` | `features/home` | `/api/dashboard/summary` | Aggregate; displays CSE/CLI |
+| `/` | `app/(portal)/page.tsx` | `features/home` | `/api/dashboard/summary` | Aggregate; displays MLF/CLI |
 | `/clients` | `…/clients/page.tsx` | `features/clients` | `/api/clients` | `CLI` |
 | `/clients/[unitId]` | `…/clients/[unitId]/` | same | `/api/clients/[unitId]` | `CLI` |
-| `/cases` | `…/cases/page.tsx` | `features/cases` | `/api/cases` | `CSE`, `CLI`, court fields |
-| `/cases/[unitId]` | `…/cases/[unitId]/` | same | cases + hearings + docs + accounts | `CSE`, `HRG`, `DOC`, `PAY` |
+| `/cases` | `…/cases/page.tsx` | `features/cases` | `/api/cases` | `MLF`, `CLI`, court fields |
+| `/cases/[unitId]` | `…/cases/[unitId]/` | same | cases + hearings + docs + accounts | `MLF`, `HRG`, `DOC`, `PAY` |
 | `/employees` | `…/employees/` | `features/employees` | `/api/employees`, `/api/advocates` | `EMP` |
-| `/appointments` | `…/appointments/` | `features/appointments` | `/api/appointments` | `APT`, optional `CLI`/`CSE` |
+| `/appointments` | `…/appointments/` | `features/appointments` | `/api/appointments` | `APT`, optional `CLI`/`MLF` |
 | `/availability` | `…/availability/` | `features/availability` | `/api/advocates/availability/*` | `AWH`, `ATB`, advocate `EMP`/mobile |
 | `/diary` | `…/diary/` | `features/diary` | `/api/diary` | `HRG`, `APT`, `TSK` |
-| `/tasks` | `…/tasks/` | `features/tasks` | `/api/tasks` | `TSK`, assignee `EMP`, soft `CSE` |
-| `/accounts` | `…/accounts/` | `features/accounts` | `/api/accounts` | `PAY`, `CLI`, optional `CSE` |
+| `/tasks` | `…/tasks/` | `features/tasks` | `/api/tasks` | `TSK`, assignee `EMP`, soft `MLF` |
+| `/accounts` | `…/accounts/` | `features/accounts` | `/api/accounts` | `PAY`, `CLI`, optional `MLF` |
 | `/expenses` | `…/expenses/` | `features/expenses` | `/api/expenses` | `EXP`, optional bill `DOC` |
-| `/dak` | `…/dak/` | `features/dak` | `/api/dak` | `DAK`, soft `CSE`/`CLI` |
+| `/dak` | `…/dak/` | `features/dak` | `/api/dak` | `DAK`, soft `MLF`/`CLI` |
 | `/hrms` | `…/hrms/` | `features/hrms` | `/api/hrms/*` | `ATT`, `LVE`, `HOL`, `EMP` |
 | `/notifications` | `…/notifications/` | `features/notifications` | `/api/notifications` | `NTF`, user `EMP` |
 | `/permissions` | `…/permissions/` | `features/permissions` | `/api/permissions/*` | roles (no unitId rows) |
@@ -155,7 +155,7 @@ List: `GET /api/clients?page=&q=`. Detail: `/clients/[unitId]`. Import: dry-run 
 
 | Kind | Field |
 |------|--------|
-| Office register | `Case.unitId` (`CSE`) |
+| Office register | `Case.unitId` (`MLF`) |
 | Client link | `clientId` + `clientUnitId` (`CLI`) — dual, immutable on update |
 | Court | `caseNumber`, `filingNumber`, `cnr`, `caseYear` |
 | Hearing | `Hearing.unitId` (`HRG`) + dual `caseId`/`caseUnitId` |
@@ -171,13 +171,13 @@ SMS: cron `/api/cron/hearing-sms` + diary manual send (client mobile + `smsConse
 
 **IDs:** `APT` · optional dual Client (`clientId`+`clientUnitId`) · optional dual Case · `advocateMobile` · hours `AWH` / blocks `ATB`
 
-**Path:** `/availability` (hours/blocks) → `/appointments` → `POST /api/appointments` (slot checks) → optional `POST .../convert-case` → new `CSE` (enquiry).
+**Path:** `/availability` (hours/blocks) → `/appointments` → `POST /api/appointments` (slot checks) → optional `POST .../convert-case` → new `MLF` (enquiry).
 
 ### 6. Diary
 
 **Purpose:** Day board for an IST day: hearings + appointments + tasks.
 
-**IDs shown:** `HRG`, `APT`, `TSK` (and related `CSE`/`CLI` labels)
+**IDs shown:** `HRG`, `APT`, `TSK` (and related `MLF`/`CLI` labels)
 
 **Path:** `/diary` → `GET /api/diary`. Access if any of cases / appointments / tasks has `*.view`.
 
@@ -187,7 +187,7 @@ SMS: cron `/api/cron/hearing-sms` + diary manual send (client mobile + `smsConse
 
 **IDs:** `PAY` · required dual Client · optional dual Case · actors as `{ unitId, name }` (no ObjectIds in JSON)
 
-**Path:** `/accounts` → `POST /api/accounts` → void via `POST .../void`. Case detail fees: `GET /api/accounts?caseUnitId=CSE-…`.
+**Path:** `/accounts` → `POST /api/accounts` → void via `POST .../void`. Case detail fees: `GET /api/accounts?caseUnitId=MLF-…`.
 
 ### 8. Expenses
 
@@ -210,7 +210,7 @@ Static PDFs: `GET /api/office-files/[slug]` (logged-in).
 
 **Purpose:** Office allotment / finishing.
 
-**IDs:** `TSK` · dual assignee (`assigneeId`+`assigneeUnitId` / `EMP`) · soft `caseUnitId` (`CSE`)
+**IDs:** `TSK` · dual assignee (`assigneeId`+`assigneeUnitId` / `EMP`) · soft `caseUnitId` (`MLF`)
 
 **Path:** `/tasks` → create/assign may notify → diary shows due/work-date tasks.
 
@@ -243,7 +243,7 @@ Static PDFs: `GET /api/office-files/[slug]` (logged-in).
 | Flow | IDs | API |
 |------|-----|-----|
 | ⌘K search | Matches `unitId` + text fields | `GET /api/search?q=` |
-| Home | Counts / upcoming by CSE, HRG, … | `GET /api/dashboard/summary` |
+| Home | Counts / upcoming by MLF, HRG, … | `GET /api/dashboard/summary` |
 | Reports | Rows keyed by domain unitIds | `GET /api/exports?type=...` |
 | Activity | `actorUnitId`, `entityUnitId` | `GET /api/activity` |
 
@@ -253,7 +253,7 @@ Static PDFs: `GET /api/office-files/[slug]` (logged-in).
 
 **Pattern:** UI `ImportDialog` → dry-run → confirm → `POST /api/*/import`.
 
-Links parents **only by `*UnitId`** (`CLI`, `CSE`, …). Order: clients → cases → dependents — see [`prisma/data/README.md`](../prisma/data/README.md). Samples: `public/samples/*.sample.csv`.
+Links parents **only by `*UnitId`** (`CLI`, `MLF`, …). Order: clients → cases → dependents — see [`prisma/data/README.md`](../prisma/data/README.md). Samples: `public/samples/*.sample.csv`.
 
 ---
 

@@ -2,7 +2,7 @@
 
 ## Core principle: matter pipeline with dual client link
 
-A **case** (`CSE`) always belongs to an existing **client** (`CLI`). Staff run full CRUD, status pipeline, filing checklist, and hearings. Clients see **only their own** cases. Consultations can become enquiry cases via appointment **convert-case** ([appointments](./appointments_flow.md)).
+A **case** (`MLF`) always belongs to an existing **client** (`CLI`). Staff run full CRUD, status pipeline, filing checklist, and hearings. Clients see **only their own** cases. Consultations can become enquiry cases via appointment **convert-case** ([appointments](./appointments_flow.md)).
 
 ```mermaid
 flowchart TD
@@ -17,7 +17,7 @@ flowchart TD
     dialog["CaseFormDialog"]
     post["POST /api/cases"]
     zod["createCaseSchema"]
-    id["nextUnitId case → CSE"]
+    id["nextUnitId case → MLF"]
     db["Prisma Case dual FK Client"]
   end
 
@@ -85,11 +85,11 @@ API forces client filter via `requireClientUnitId` + `isClientOnlyUser` in [`app
 | Filing checklist | Detail | `PATCH /api/cases/[unitId]/checklist` |
 | Add hearing | Detail | `POST /api/cases/[unitId]/hearings` → sets `nextHearingAt` |
 | Adjourn | Hearing action | `POST /api/hearings/[unitId]/adjourn` → new `HRG` |
-| Fee snippet | Detail | `GET /api/accounts?caseUnitId=CSE-…` |
+| Fee snippet | Detail | `GET /api/accounts?caseUnitId=MLF-…` |
 | Import cases / hearings | Import dialogs | `POST /api/cases/import`, `/api/hearings/import` |
 | Advocates picker | Form | `GET /api/advocates` |
 
-**ID prefixes:** `CSE` (case), `HRG` (hearing).
+**ID prefixes:** `MLF` (case), `HRG` (hearing).
 
 ---
 
@@ -110,9 +110,9 @@ sequenceDiagram
   UI->>API: clientUnitId court advocates ...
   API->>API: Zod + client exists
   API->>API: nextUnitId case
-  API->>DB: create CSE dual Client
+  API->>DB: create MLF dual Client
   API->>API: writeAudit notify
-  API-->>UI: unitId CSE-xxxxx
+  API-->>UI: unitId MLF-xxxxx
 ```
 
 ---
@@ -139,7 +139,7 @@ Full graph and labels: same config file. UI uses short labels (Enquiry, Engaged,
 
 ```text
 /cases  -->  POST /api/cases { clientUnitId, court, advocates }
-        -->  GET /cases/CSE-xxxxx
+        -->  GET /cases/MLF-xxxxx
         -->  PATCH .../status
         -->  POST .../hearings  -->  HRG + nextHearingAt
         -->  POST /api/hearings/HRG-xxxxx/adjourn

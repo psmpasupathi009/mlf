@@ -63,7 +63,7 @@ export const MODULE_LABELS: Record<string, string> = {
   accounts: "Accounts",
   expenses: "Office expenses",
   hrms: "HRMS",
-  dak: "Dak / Postal",
+  dak: "Postal",
   tasks: "Work allotment",
   reports: "Reports",
 };

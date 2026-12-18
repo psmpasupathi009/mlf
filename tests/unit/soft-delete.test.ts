@@ -10,8 +10,8 @@ describe("soft delete filter", () => {
   });
 
   it("keeps the unique key at top level for findUnique", () => {
-    expect(hideDeleted("findUnique", { where: { unitId: "CSE-1" } })).toEqual({
-      where: { unitId: "CSE-1", AND: [NOT_DELETED] },
+    expect(hideDeleted("findUnique", { where: { unitId: "MLF-1" } })).toEqual({
+      where: { unitId: "MLF-1", AND: [NOT_DELETED] },
     });
   });
 

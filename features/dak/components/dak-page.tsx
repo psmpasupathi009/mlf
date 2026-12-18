@@ -92,7 +92,7 @@ export function DakPage({ user }: { user: PublicUser }) {
     setLoading(false);
     if (!ok) {
       toast.error(
-        getErrorMessage(data as Record<string, unknown>, "Failed to load dak")
+        getErrorMessage(data as Record<string, unknown>, "Failed to load postal entries")
       );
       return;
     }
@@ -107,7 +107,7 @@ export function DakPage({ user }: { user: PublicUser }) {
   }, [load]);
 
   async function handleDelete(entry: DakSummary) {
-    if (!confirm(`Delete dak entry “${entry.subject}”?`)) return;
+    if (!confirm(`Delete postal entry “${entry.subject}”?`)) return;
     setBusyId(entry.unitId);
     const res = await apiFetch(`/api/dak/${entry.unitId}`, {
       method: "DELETE",
@@ -122,7 +122,7 @@ export function DakPage({ user }: { user: PublicUser }) {
       );
       return;
     }
-    toast.success("Dak entry deleted");
+    toast.success("Postal entry deleted");
     void load();
   }
 
@@ -133,7 +133,7 @@ export function DakPage({ user }: { user: PublicUser }) {
     <section>
       <PageHeader
         title="Postal"
-        description="Dak register — incoming and outgoing post and courier for the office."
+        description="Postal register — incoming and outgoing post and courier for the office."
         actions={
           <>
             {canExport ? (
@@ -147,7 +147,7 @@ export function DakPage({ user }: { user: PublicUser }) {
                   if (debouncedSearch) params.set("q", debouncedSearch);
                   const result = await apiDownload(
                     `/api/exports?${params.toString()}`,
-                    "dak.xlsx"
+                    "postal.xlsx"
                   );
                   if (!result.ok) toast.error(result.error ?? "Export failed");
                 }}
@@ -265,7 +265,7 @@ export function DakPage({ user }: { user: PublicUser }) {
 
       {showEmpty ? (
         <EmptyState icon={Mail}
-          title={hasFilters ? "No dak matches" : "No dak entries yet"}
+          title={hasFilters ? "No postal entries match" : "No postal entries yet"}
           description={
             hasFilters
               ? "Try another search, direction, or date."
@@ -408,9 +408,9 @@ export function DakPage({ user }: { user: PublicUser }) {
       <ImportDialog
         open={importOpen}
         onOpenChange={setImportOpen}
-        title="Import dak register"
+        title="Import postal register"
         endpoint="/api/dak/import"
-        sampleHref="/samples/dak.sample.csv"
+        sampleHref="/samples/postal.sample.csv"
         columnsHint="Required: direction (in|out), entryDate (YYYY-MM-DD), subject. Optional: fromTo, caseUnitId, clientUnitId, notes."
         onImported={load}
       />

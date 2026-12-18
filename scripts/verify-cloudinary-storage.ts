@@ -85,7 +85,7 @@ async function legacyLocalGet() {
 async function main() {
   assertEnv();
   await roundTrip("avatar png", PNG_1X1, "pixel.png", "avatars", "image");
-  await roundTrip("case pdf", MINI_PDF, "note.pdf", "CSE-00001", "raw");
+  await roundTrip("case pdf", MINI_PDF, "note.pdf", "MLF-00001", "raw");
   await roundTrip("client png", PNG_1X1, "id.png", "CLI-00001", "image");
   await rejectBadFile();
   await legacyLocalGet();

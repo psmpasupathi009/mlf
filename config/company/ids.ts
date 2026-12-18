@@ -3,7 +3,7 @@ export const idConfig = {
   prefixes: {
     employee: "EMP",
     client: "CLI",
-    case: "CSE",
+    case: "MLF",
     hearing: "HRG",
     appointment: "APT",
     payment: "PAY",

@@ -43,7 +43,7 @@ describe("expense kinds", () => {
       ...base,
       category: "court_fee",
       kind: "case",
-      caseUnitId: "CSE-00001",
+      caseUnitId: "MLF-00001",
     });
     expect(r.success).toBe(true);
   });
@@ -53,7 +53,7 @@ describe("expense kinds", () => {
       ...base,
       category: "stationery",
       kind: "case",
-      caseUnitId: "CSE-00001",
+      caseUnitId: "MLF-00001",
     });
     expect(r.success).toBe(false);
   });

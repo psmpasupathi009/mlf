@@ -81,14 +81,14 @@ Every domain row: **`officeId` + `officeUnitId` (`OFF-#####`)**.
 
 | Rule | Detail |
 |------|--------|
-| UI/API/URLs | Public `unitId` only (`CLI`, `CSE`, `EMP`, …) |
+| UI/API/URLs | Public `unitId` only (`CLI`, `MLF`, `EMP`, …) |
 | DB joins | Mongo ObjectId inside APIs only |
 | Dual FK | Write/clear `xId` + `xUnitId` together |
 | Uniqueness | `(officeId, mobile)` on User |
 | Indexes | Always `(officeId, …)` on list queries |
 | IdCounter | Unique `(officeId, entity)` per prefix |
 
-**ID prefixes:** EMP · CLI · CSE · HRG · APT · PAY · EXP · DOC · LVE · ATT · HOL · AWH · ATB · DAK · TSK · NTF · CDU
+**ID prefixes:** EMP · CLI · MLF · HRG · APT · PAY · EXP · DOC · LVE · ATT · HOL · AWH · ATB · DAK · TSK · NTF · CDU
 
 **Office-scoped models:** User, OtpSession, RolePermission, AuditLog, Client, Case, Hearing, CashPayment, OfficeExpense, Document, Appointment, DakEntry, OfficeTask, Attendance, LeaveRequest, AdvocateWeeklyHours, AdvocateTimeBlock, OfficeHoliday, CourtDutyOverride, Notification
 
@@ -258,7 +258,7 @@ Pattern per module: **purpose → IDs → path → steps → APIs → perms → 
 - `POST /api/hearings/[unitId]/adjourn`
 - `POST /api/cases/import`, `POST /api/hearings/import`
 
-**IDs:** `CSE`, `HRG`; dual client FKs (`clientId` + `clientUnitId`)
+**IDs:** `MLF`, `HRG`; dual client FKs (`clientId` + `clientUnitId`)
 
 **Flow:**
 1. Create case with `clientUnitId`, court fields, advocates
@@ -305,7 +305,7 @@ Pattern per module: **purpose → IDs → path → steps → APIs → perms → 
 
 **IDs:** `APT`, `AWH`, `ATB`
 
-**Flow:** set weekly hours/blocks → book slot → complete/cancel → optional convert → enquiry `CSE`
+**Flow:** set weekly hours/blocks → book slot → complete/cancel → optional convert → enquiry `MLF`
 
 **Modes:** `office` | `call` | `video` (staff); clients limited to **office | call** — `video` rejected by API
 
@@ -845,7 +845,7 @@ NEXT_PUBLIC_ENABLE_SSE=0
 - Starter: no accounts/HRMS; Professional: accounts yes, HRMS no; Enterprise: all
 - Seat limit blocks 6th user on Starter
 - Enable client portal → OTP → PIN → client nav only
-- Client sees own cases only; other CSE → 404
+- Client sees own cases only; other MLF → 404
 - Client books office + call; video rejected
 - Client uploads doc; cannot access another client's file
 - Staff mobile collision on enable portal → clear error

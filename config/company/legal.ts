@@ -30,7 +30,7 @@ export const legalPages: LegalPage[] = [
         heading: "1. Nature of this portal",
         paragraphs: [
           "This website/portal is an internal office system for case register, client records, hearings, documents, cash receipts, and appointments. It is not an open public marketplace for legal advice.",
-          "Information entered by staff must be accurate. Unit IDs (CLI / CSE / PAY / etc.) are office reference numbers and are separate from court case numbers and CNR.",
+          "Information entered by staff must be accurate. Unit IDs (CLI / MLF / PAY / etc.) are office reference numbers and are separate from court case numbers and CNR.",
         ],
       },
       {
@@ -121,7 +121,7 @@ export const legalPages: LegalPage[] = [
       {
         heading: "4. After consultation — case register",
         paragraphs: [
-          "If you engage the office, staff will open a Client (CLI) and Case register entry (CSE) with: State → District → Court, case type, parties, advocate on record, and optional CNR / court number when available.",
+          "If you engage the office, staff will open a Client (CLI) and Case register entry (MLF) with: State → District → Court, case type, parties, advocate on record, and optional CNR / court number when available.",
           "Hearing dates and SMS reminders use the primary mobile recorded at intake — keep it updated.",
         ],
       },
@@ -181,7 +181,7 @@ export const legalPages: LegalPage[] = [
       {
         heading: "6. Your requests",
         paragraphs: [
-          `To correct contact details or ask about your file, contact the office at ${office.contactPhone} / ${office.contactEmail} with your CLI or CSE id.`,
+          `To correct contact details or ask about your file, contact the office at ${office.contactPhone} / ${office.contactEmail} with your CLI or MLF id.`,
         ],
       },
     ],

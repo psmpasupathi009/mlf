@@ -36,7 +36,7 @@ type CheckResponse = {
 
 /**
  * Two-step confirmation: shows what the delete removes / unlinks, then the
- * user must type the case id (CSE…) before the Delete button unlocks.
+ * user must type the case id (MLF…) before the Delete button unlocks.
  */
 export function DeleteCaseDialog({
   open,
@@ -118,7 +118,7 @@ export function DeleteCaseDialog({
                 </li>
                 <li>
                   <strong className="text-foreground">Not changed</strong>: {l.payments} payment(s),{" "}
-                  {l.waivers} fee waiver(s), {l.tasks} task(s), {l.dak} dak entr
+                  {l.waivers} fee waiver(s), {l.tasks} task(s), {l.dak} postal entr
                   {l.dak === 1 ? "y" : "ies"}, {l.appointments} appointment(s)
                 </li>
                 <li>The record is kept in the database (not erased).</li>

@@ -118,7 +118,7 @@ New waiver amount must be ≤ `outstanding − pendingWaived`. UI badges: **Unpa
 | Approve waiver | Case detail · admin | `POST /api/accounts/waivers/[unitId]/approve` |
 | Void / reject waiver | Reason required | `POST /api/accounts/waivers/[unitId]/void` |
 | Import | Import dialog | `POST /api/accounts/import` |
-| Case fee snippet | Case detail | `GET /api/accounts?caseUnitId=CSE-…` |
+| Case fee snippet | Case detail | `GET /api/accounts?caseUnitId=MLF-…` |
 
 **ID prefixes:** `PAY` (`payment`), `WVR` (`waiver`). Helpers: [`features/accounts/server/fee-rollup.ts`](../../features/accounts/server/fee-rollup.ts), [`filters.ts`](../../features/accounts/server/filters.ts).
 

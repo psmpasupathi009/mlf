@@ -199,9 +199,9 @@ export function ReportsPage({ user }: ReportsPageProps) {
               <div className="flex items-start gap-3">
                 <Mail className="mt-0.5 size-5 text-navy" />
                 <div>
-                  <h2 className="font-semibold text-navy">Dak register</h2>
+                  <h2 className="font-semibold text-navy">Postal register</h2>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    Full postal / courier book. Filtered export stays on Dak.
+                    Full postal / courier book. Filtered export stays on the Postal page.
                   </p>
                 </div>
               </div>
@@ -210,7 +210,7 @@ export function ReportsPage({ user }: ReportsPageProps) {
                 variant="outline"
                 className="mt-auto w-full"
                 disabled={busy === "dak"}
-                onClick={() => void download("dak", "dak.xlsx")}
+                onClick={() => void download("dak", "postal.xlsx")}
               >
                 <Download className="size-4" />
                 {busy === "dak" ? "Preparing…" : "Download Excel"}

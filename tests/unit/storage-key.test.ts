@@ -11,10 +11,10 @@ describe("parseStorageKey", () => {
       resourceType: "image",
       publicId: "mlf/avatars/uuid-avatar",
     });
-    expect(parseStorageKey("raw:mlf/docs/CSE-00001/uuid-file")).toEqual({
+    expect(parseStorageKey("raw:mlf/docs/MLF-00001/uuid-file")).toEqual({
       kind: "cloudinary",
       resourceType: "raw",
-      publicId: "mlf/docs/CSE-00001/uuid-file",
+      publicId: "mlf/docs/MLF-00001/uuid-file",
     });
   });
 

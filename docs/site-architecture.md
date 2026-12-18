@@ -41,7 +41,7 @@ MLF is a **single-office** law-firm portal. There is no multi-tenant Org model a
 
 **Money** is an office **cash ledger** (`CashPayment` / `PAY`) plus **office expenses** (`OfficeExpense` / `EXP`) — not online checkout.
 
-**IDs in the UI and APIs** are always public `unitId` strings (`CLI-00001`, `CSE-00012`). Mongo `_id` stays inside API handlers.
+**IDs in the UI and APIs** are always public `unitId` strings (`CLI-00001`, `MLF-00012`). Mongo `_id` stays inside API handlers.
 
 ---
 
@@ -204,7 +204,7 @@ flowchart LR
 
 - Prefixes: `config/company/ids.ts`. Generation: `nextUnitId()` + `IdCounter` in `lib/ids/`.
 - **Dual FK:** when both `xId` and `xUnitId` exist, write or clear them **together**.
-- **No `registerId`.** Office case id = `Case.unitId` (`CSE`). Court identifiers = `caseNumber` / `filingNumber` / `cnr`.
+- **No `registerId`.** Office case id = `Case.unitId` (`MLF`). Court identifiers = `caseNumber` / `filingNumber` / `cnr`.
 - JWT `sub` is `User.unitId` (`EMP-…` or portal user unitId), never Mongo `_id`.
 
 ### Staff vs client
@@ -441,7 +441,7 @@ Mongo has **no Prisma `@relation`**. Links are either **dual** (`ObjectId` + pub
 |-------|--------|------|
 | User | `EMP` | Login; staff or client portal |
 | Client | `CLI` | Registry / intake |
-| Case | `CSE` | Matter hub |
+| Case | `MLF` | Matter hub |
 | Hearing | `HRG` | Listed dates on a case |
 | Document | `DOC` | File metadata; bytes in Cloudinary (`fileKey`) |
 | Appointment | `APT` | Consultation slot |
@@ -470,10 +470,10 @@ User EMP
   |-- clientUnitId (soft unique) --> Client CLI
   |-- dual --> Attendance, Leave, Hours, TimeBlocks, Notification, Tasks(assignee), CDU
 Client CLI
-  |-- dual required --> Case CSE  ★ hub
+  |-- dual required --> Case MLF  ★ hub
   |-- dual --> CashPayment, Document, Appointment
   |-- soft --> DakEntry
-Case CSE
+Case MLF
   |-- dual --> Hearing HRG
   |-- dual optional --> CashPayment, Document, Appointment
   |-- soft --> DakEntry, OfficeTask
@@ -485,7 +485,7 @@ Auth satellites: OtpSession / ConsumedOtpProof (by mobile), RolePermission (by r
 flowchart TB
   user["User EMP"]
   client["Client CLI"]
-  caseNode["Case CSE hub"]
+  caseNode["Case MLF hub"]
   hearing["Hearing HRG"]
   doc["Document DOC"]
   pay["CashPayment PAY"]
@@ -961,7 +961,7 @@ sequenceDiagram
 
 ```mermaid
 flowchart TD
-  create["POST api/cases clientUnitId"] --> cse["Case CSE"]
+  create["POST api/cases clientUnitId"] --> cse["Case MLF"]
   cse --> status["PATCH status pipeline"]
   cse --> hrg["POST hearings HRG"]
   hrg --> next["Case.nextHearingAt"]
@@ -976,12 +976,12 @@ Hearing create/import may notify; import of **tomorrow** dates can send client S
 
 ```text
 /cases  -->  POST /api/cases { clientUnitId, court, advocates }
-        -->  CSE dual-FK Client
-        -->  GET /cases/CSE-xxxxx  (case + client + hearings + docs)
+        -->  MLF dual-FK Client
+        -->  GET /cases/MLF-xxxxx  (case + client + hearings + docs)
         -->  PATCH .../status  canTransitionStatus
         -->  POST .../hearings  -->  HRG + Case.nextHearingAt
         -->  POST /api/hearings/HRG-xxxxx/adjourn  -->  new HRG
-        -->  GET /api/accounts?caseUnitId=CSE-xxxxx  fee snippet
+        -->  GET /api/accounts?caseUnitId=MLF-xxxxx  fee snippet
         -->  POST /api/documents  (case parent)
 ```
 
@@ -992,7 +992,7 @@ Hearing create/import may notify; import of **tomorrow** dates can send client S
 5. Adjourn creates a replacement hearing, keeps history on the old `HRG`.
 6. Clients hitting `/cases` only see rows for their `clientUnitId`.
 
-**Connects to:** Clients, documents, accounts fee rollup, diary, SMS, tasks (soft `CSE`), DAK, appointments `convert-case`, court roster (who appears).
+**Connects to:** Clients, documents, accounts fee rollup, diary, SMS, tasks (soft `MLF`), DAK, appointments `convert-case`, court roster (who appears).
 
 ---
 
@@ -1069,7 +1069,7 @@ flowchart LR
   convert --> enquiry["Case status enquiry"]
 ```
 
-Convert creates an enquiry `CSE` and dual-links the appointment. Clients cannot convert.
+Convert creates an enquiry `MLF` and dual-links the appointment. Clients cannot convert.
 
 **End-to-end**
 
@@ -1174,7 +1174,7 @@ Nightly: Vercel GET /api/cron/hearing-sms  CRON_SECRET
 | POST | `/api/accounts/[unitId]/void` | `edit` |
 | POST | `/api/accounts/import` | `accounts.upload` |
 
-Case detail fee snippet: `GET /api/accounts?caseUnitId=CSE-…` (`features/accounts/server/fee-rollup.ts`).
+Case detail fee snippet: `GET /api/accounts?caseUnitId=MLF-…` (`features/accounts/server/fee-rollup.ts`).
 
 **Not** a payment gateway. **Connects to:** Clients, cases, reports (`fees-outstanding`), optional receipt documents.
 
@@ -1436,7 +1436,7 @@ SUPER ADMIN (.env / seed / check-mobile)
         |  |     +--> COURT ROSTER (who appears)
         |  +--> DOCUMENTS (Cloudinary)
         |  +--> ACCOUNTS (PAY)
-        |  +--> TASKS (soft CSE)
+        |  +--> TASKS (soft MLF)
         |
    APPOINTMENTS <-- AVAILABILITY + HOLIDAYS
         |

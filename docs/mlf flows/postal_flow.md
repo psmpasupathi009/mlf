@@ -16,7 +16,7 @@ flowchart TD
     post["POST /api/dak"]
     zod["createDakSchema"]
     id["nextUnitId dak → DAK"]
-    db["DakEntry soft CLI CSE"]
+    db["DakEntry soft CLI MLF"]
     audit["writeAudit dak.create"]
     notify["notify dak.edit users + case advocates"]
   end
@@ -51,7 +51,7 @@ Clients never see Postal.
 | Action | Staff | Client |
 |--------|-------|--------|
 | List / create / edit / delete | Yes | No |
-| Soft-link CLI / CSE | Yes | No |
+| Soft-link CLI / MLF | Yes | No |
 | Excel export | Via [Reports](./reports_flow.md) | No |
 
 ---
