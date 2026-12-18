@@ -87,7 +87,7 @@ export function SiteHeader({ lang, signedIn }: Props) {
           >
             <BrandMark size="md" decorative priority className="size-10 md:size-12" />
             <span className="min-w-0 leading-tight">
-              <span className="block truncate font-display text-base font-semibold text-navy md:text-lg">
+              <span className="line-clamp-2 block font-display text-[0.95rem] leading-tight font-semibold text-navy sm:truncate sm:text-base md:text-lg">
                 {siteName[lang]}
               </span>
               <span className="hidden text-[11px] tracking-[0.18em] text-gold uppercase sm:block">
@@ -126,7 +126,9 @@ export function SiteHeader({ lang, signedIn }: Props) {
             })}
           </nav>
 
-          <div className="ml-auto flex items-center gap-1.5 lg:ml-2">
+          <div className="ml-auto flex items-center gap-1 sm:gap-1.5 lg:ml-2">
+            {/* Desktop shows the switch in the top strip; phones/tablets get it here. */}
+            <LangToggle lang={lang} className="md:hidden" />
             <ThemeToggle />
             <Button asChild variant="gold" className="hidden sm:inline-flex">
               <Link href={loginHref}>
@@ -173,7 +175,6 @@ export function SiteHeader({ lang, signedIn }: Props) {
                   })}
                 </nav>
                 <div className="mt-auto space-y-4 border-t border-border p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-                  <LangToggle lang={lang} />
                   <Button asChild variant="gold" size="lg" className="w-full">
                     <Link href={loginHref} onClick={() => setOpen(false)}>
                       <LogIn aria-hidden />

@@ -35,7 +35,7 @@ export function LangToggle({
       aria-label="Language"
       aria-busy={pending}
       className={cn(
-        "inline-flex items-center rounded-full p-0.5 text-xs font-medium",
+        "inline-flex shrink-0 items-center rounded-full p-0.5 text-[11px] leading-none font-semibold",
         tone === "light"
           ? "bg-muted ring-1 ring-border"
           : "bg-white/10 ring-1 ring-white/20",
@@ -54,7 +54,8 @@ export function LangToggle({
             aria-pressed={active}
             onClick={() => choose(o.value)}
             className={cn(
-              "min-h-8 cursor-pointer rounded-full px-3 transition-colors",
+              // Compact pill; the ::after extends the tap target to ~40px tall.
+              "relative h-6 cursor-pointer rounded-full px-2 transition-colors after:absolute after:inset-x-0 after:-inset-y-2 sm:px-2.5",
               active
                 ? tone === "light"
                   ? "bg-brand text-brand-foreground shadow-sm"
