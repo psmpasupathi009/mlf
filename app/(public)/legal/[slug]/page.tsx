@@ -17,6 +17,8 @@ export async function generateMetadata({ params }: Props) {
   return {
     title: `${page.title} · ${brand.shortName}`,
     description: page.intro.slice(0, 160),
+    robots: { index: true, follow: true },
+    alternates: { canonical: `/legal/${page.slug}` },
   };
 }
 
@@ -29,7 +31,7 @@ export default async function LegalPageRoute({ params }: Props) {
     <div className="min-h-screen bg-background">
       <header className="border-b border-border/80 bg-background/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-4">
-          <Link href="/login" className="text-sm font-semibold text-navy">
+          <Link href="/" className="text-sm font-semibold text-navy">
             {brand.name}
           </Link>
           <div className="flex items-center gap-3">

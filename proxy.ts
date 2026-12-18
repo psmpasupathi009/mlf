@@ -29,14 +29,31 @@ async function readAccess(request: NextRequest): Promise<AccessHints> {
   }
 }
 
+/** Public website pages (app/(site)). The staff/client dashboard lives at /dashboard. */
+const SITE_PATHS = new Set([
+  "/about",
+  "/our-work",
+  "/know-your-rights",
+  "/gallery",
+  "/contact",
+  "/robots.txt",
+  "/sitemap.xml",
+]);
+
 function isPublicPath(pathname: string): boolean {
-  return pathname === "/login" || pathname.startsWith("/legal");
+  return (
+    pathname === "/" ||
+    pathname === "/login" ||
+    pathname.startsWith("/legal") ||
+    SITE_PATHS.has(pathname)
+  );
 }
 
 /**
  * Login-first gate:
- * - Guests → /login (except public routes)
- * - Signed-in users on /login → /
+ * - Everyone sees the public website at "/" and the site pages
+ * - Guests → /login for portal routes
+ * - Signed-in users on /login → /dashboard
  * - Client-only sessions → allowlisted portal paths only
  */
 export async function proxy(request: NextRequest) {
@@ -49,7 +66,7 @@ export async function proxy(request: NextRequest) {
   }
 
   if (access.ok && isLogin) {
-    return NextResponse.redirect(new URL("/", request.url));
+    return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 
   if (
@@ -59,7 +76,7 @@ export async function proxy(request: NextRequest) {
     !isPublicPath(pathname) &&
     !isClientAllowedPath(pathname)
   ) {
-    return NextResponse.redirect(new URL("/", request.url));
+    return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 
   return NextResponse.next();

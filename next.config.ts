@@ -41,10 +41,6 @@ const nextConfig: NextConfig = {
             value: "camera=(), microphone=(), geolocation=(self)",
           },
           {
-            key: "X-Robots-Tag",
-            value: "noindex, nofollow, noarchive",
-          },
-          {
             key: "Content-Security-Policy",
             value: [
               "default-src 'self'",
@@ -67,6 +63,15 @@ const nextConfig: NextConfig = {
                 },
               ]
             : []),
+        ],
+      },
+      {
+        // Keep the portal out of search engines; the public site pages
+        // (app/(site), /legal) opt in to indexing via their metadata.
+        source:
+          "/:path((?!$|about$|our-work$|know-your-rights$|gallery$|contact$|legal|images/gallery|robots\\.txt$|sitemap\\.xml$).*)",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
         ],
       },
       {

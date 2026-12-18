@@ -82,7 +82,7 @@ function iconForHref(href: string, module: AppModule) {
 function SidebarBrand({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <Link
-      href="/"
+      href="/dashboard"
       onClick={() => onNavigate?.()}
       className="flex size-8 items-center justify-center rounded-lg outline-none ring-sidebar-ring hover:bg-sidebar-accent focus-visible:ring-2 group-data-[collapsible=icon]:size-8"
       title={brand.name}
@@ -152,9 +152,8 @@ export function SiteSidebar({ user }: { user: PublicUser }) {
                 <SidebarMenu>
                   {group.items.map((item) => {
                     const active =
-                      item.href === "/"
-                        ? pathname === "/"
-                        : pathname.startsWith(item.href);
+                      pathname === item.href ||
+                      pathname.startsWith(`${item.href}/`);
                     const Icon = iconForHref(item.href, item.module);
                     return (
                       <SidebarMenuItem key={item.href}>

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { LoginForm } from "@/features/auth/components/login-form";
 import { ThemeToggle } from "@/shared/components/theme/theme-toggle";
 import { BrandMark } from "@/shared/components/brand/brand-mark";
@@ -36,7 +37,14 @@ export default function LoginPage() {
         </div>
       </aside>
 
-      <section className="relative flex flex-1 items-start justify-center px-4 py-6 sm:items-center sm:px-6 sm:py-8 md:min-h-dvh md:px-8 lg:px-16 xl:px-20">
+      <section className="relative flex flex-1 items-start justify-center px-4 pt-16 pb-6 sm:items-center sm:px-6 sm:py-8 md:min-h-dvh md:px-8 lg:px-16 xl:px-20">
+        <Link
+          href="/"
+          className="absolute top-3 left-3 inline-flex min-h-10 items-center gap-1.5 rounded-md px-2 text-sm text-muted-foreground hover:text-navy sm:top-4 sm:left-4"
+        >
+          <ArrowLeft className="size-4" aria-hidden />
+          Back to website
+        </Link>
         <div className="absolute top-3 right-3 sm:top-4 sm:right-4">
           <ThemeToggle />
         </div>

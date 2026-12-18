@@ -33,7 +33,7 @@ export function clientUnitIdOf(
 
 /** Portal path prefixes a client may open (exact or prefix match). */
 const CLIENT_PATH_PREFIXES = [
-  "/",
+  "/dashboard",
   "/cases",
   "/appointments",
   "/documents",
@@ -43,9 +43,8 @@ const CLIENT_PATH_PREFIXES = [
 ] as const;
 
 export function isClientAllowedPath(pathname: string): boolean {
-  if (pathname === "/") return true;
   return CLIENT_PATH_PREFIXES.some(
-    (p) => p !== "/" && (pathname === p || pathname.startsWith(`${p}/`))
+    (p) => pathname === p || pathname.startsWith(`${p}/`)
   );
 }
 

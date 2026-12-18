@@ -62,7 +62,7 @@ export function LoginForm() {
 
   function goHome() {
     startTransition(() => {
-      router.replace("/");
+      router.replace("/dashboard");
       router.refresh();
     });
   }

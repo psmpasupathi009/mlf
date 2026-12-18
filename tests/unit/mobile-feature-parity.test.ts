@@ -6,7 +6,7 @@ import { navItems } from "@/config/company/nav";
  * Keep this list aligned with /Users/psmpasu/mlf-mobile/src/core/feature-map.ts
  */
 const MOBILE_ROUTE_BY_WEB: Record<string, string> = {
-  "/": "/(app)/(tabs)",
+  "/dashboard": "/(app)/(tabs)",
   "/clients": "/(app)/(tabs)/clients",
   "/cases": "/(app)/(tabs)/cases",
   "/diary": "/(app)/(tabs)/diary",

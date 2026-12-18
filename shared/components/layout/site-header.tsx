@@ -31,7 +31,7 @@ export function SiteHeader({ brandName, user, className }: SiteHeaderProps) {
         </div>
 
         <Link
-          href="/"
+          href="/dashboard"
           className="min-w-0 flex-1 truncate text-center text-sm font-semibold uppercase tracking-tight text-navy sm:text-[15px]"
           title={brandName}
         >

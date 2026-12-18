@@ -14,6 +14,8 @@
   --navy-foreground: #ffffff;
   --gold: #b8953f;
   --gold-foreground: #1b2a4a;
+  --maroon: #7a2e2e;
+  --paper: #fbf8f2;
   --muted: #eef0f3;
   --muted-foreground: #5c5c5c;
   --border: #e2e4e8;
@@ -50,6 +52,8 @@
   --navy-foreground: #0b0f14;
   --gold: #c9a84a;
   --gold-foreground: #1b2a4a;
+  --maroon: #b0574f;
+  --paper: #10151c;
   --muted: #141a22;
   --muted-foreground: #9aa3b2;
   --border: #2f3948;
@@ -85,6 +89,8 @@
   --color-navy-foreground: var(--navy-foreground);
   --color-gold: var(--gold);
   --color-gold-foreground: var(--gold-foreground);
+  --color-maroon: var(--maroon);
+  --color-paper: var(--paper);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
@@ -247,4 +253,18 @@ body {
   .dark [role="button"] {
     -webkit-tap-highlight-color: rgb(143 163 199 / 0.12);
   }
+}
+
+/* ---------- Public website ---------- */
+.site {
+  --font-display: var(--font-fraunces), Georgia, "Times New Roman", serif;
+  font-family: var(--font-geist-sans), var(--font-tamil-sans), system-ui, sans-serif;
+}
+.site[data-lang="ta"] {
+  --font-display: var(--font-tamil-serif), var(--font-fraunces), serif;
+  font-family: var(--font-tamil-sans), var(--font-geist-sans), system-ui, sans-serif;
+  line-height: 1.7;
+}
+@utility font-display {
+  font-family: var(--font-display);
 }

@@ -12,7 +12,7 @@ export default async function DocumentsPage() {
   if (!user) return <ForbiddenState />;
 
   if (!isClientOnlyUser(user.roles)) {
-    redirect("/");
+    redirect("/dashboard");
   }
 
   if (!user.permissions.includes("cases.upload")) {

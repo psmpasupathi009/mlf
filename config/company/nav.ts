@@ -46,7 +46,7 @@ export const NAV_GROUP_ORDER: NavGroupId[] = [
 
 export const navItems: NavItem[] = [
   {
-    href: "/",
+    href: "/dashboard",
     label: "Home",
     module: "dashboard",
     group: "workspace",

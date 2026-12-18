@@ -9,7 +9,7 @@ export function ForbiddenState() {
         Ask an admin to update your roles or the permission matrix.
       </p>
       <Button asChild className="mt-6">
-        <Link href="/">Back to home</Link>
+        <Link href="/dashboard">Back to home</Link>
       </Button>
     </div>
   );
