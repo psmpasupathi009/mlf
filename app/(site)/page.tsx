@@ -5,6 +5,7 @@ import { ArrowRight, ArrowUpRight, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Eyebrow, WorkIcon } from "@/shared/components/site/page-parts";
 import { ContactBand } from "@/shared/components/site/contact-band";
+import { HeroSlider } from "@/shared/components/site/hero-slider";
 import { KolamPattern, Marquee, SinceStamp } from "@/shared/components/site/decor";
 import { home, homeGallery, ui, workAreas } from "@/config/company/site-content";
 import { office } from "@/config/company/office";
@@ -22,13 +23,14 @@ export default async function HomePage() {
   return (
     <>
       {/* ───────────── Hero ───────────── */}
-      <section className="relative isolate overflow-hidden">
+      {/* Fills the first screen (viewport minus header: 4rem phone, 7.25rem desktop) */}
+      <section className="relative isolate flex min-h-[calc(100svh-4rem)] items-center overflow-hidden md:min-h-[calc(100svh-7.25rem)]">
         <KolamPattern id="kolam-hero" className="-z-10 text-navy/[0.07]" />
         <div
           aria-hidden
           className="absolute -top-40 -right-40 -z-10 size-[36rem] rounded-full bg-gold/15 blur-3xl"
         />
-        <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 pt-10 pb-16 md:px-6 md:pt-16 md:pb-24 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
+        <div className="mx-auto grid w-full max-w-7xl items-center gap-12 px-4 py-10 md:px-6 md:py-12 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
           <div>
             <div className="rise" style={{ "--d": 0 } as React.CSSProperties}>
               <Eyebrow>{home.eyebrow[lang]}</Eyebrow>
@@ -93,22 +95,27 @@ export default async function HomePage() {
           </div>
 
           {/* Arch collage */}
-          <div className="relative mx-auto w-full max-w-[26rem] sm:max-w-[32rem] lg:mr-0 lg:max-w-[38rem]">
-            <figure className="fade-in-slow relative aspect-[4/3] overflow-hidden rounded-t-[5rem] rounded-b-[1.25rem] bg-brand shadow-2xl ring-1 shadow-brand/25 ring-black/5 sm:rounded-t-[7rem]" style={{ "--d": 1 } as React.CSSProperties}>
-              <Image
-                src="/images/gallery/meeting-delegation-1.jpeg"
-                alt={home.leaderCaptionSmall[lang]}
-                fill
-                priority
-                sizes="(min-width: 1024px) 34rem, 90vw"
-                className="object-cover object-top"
-              />
-              <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent pt-16 pr-5 pb-5 pl-[44%] text-right text-xs leading-snug text-white/90 sm:text-sm">
-                {home.leaderCaptionSmall[lang]}
-              </figcaption>
-            </figure>
+          <div className="relative mx-auto w-full max-w-[26rem] pb-20 sm:max-w-[32rem] sm:pb-24 lg:mr-0 lg:max-w-[38rem]">
+            <HeroSlider
+              label={home.heroSliderLabel[lang]}
+              className="fade-in-slow aspect-[4/3] rounded-t-[5rem] rounded-b-[1.25rem] shadow-2xl ring-1 shadow-brand/25 ring-black/5 sm:rounded-t-[7rem]"
+              slides={[
+                {
+                  src: "/images/gallery/meeting-delegation-1.jpeg",
+                  alt: home.leaderCaptionSmall[lang],
+                  caption: home.leaderCaptionSmall[lang],
+                  position: "center top",
+                },
+                {
+                  src: "/images/hero/periyar-marx-ambedkar.jpg",
+                  alt: home.thinkersCaption[lang],
+                  caption: home.thinkersCaption[lang],
+                  position: "center 30%",
+                },
+              ]}
+            />
             <div
-              className="rise absolute -bottom-10 -left-4 w-[34%] overflow-hidden rounded-2xl border-[6px] border-paper shadow-xl sm:-left-10"
+              className="rise absolute bottom-0 -left-3 w-[30%] overflow-hidden rounded-2xl border-[5px] border-paper shadow-xl sm:-left-10 lg:-left-14"
               style={{ "--d": 4 } as React.CSSProperties}
             >
               <div className="relative aspect-square">

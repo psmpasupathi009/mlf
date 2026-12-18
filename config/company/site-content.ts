@@ -179,6 +179,11 @@ export const home = {
     en: "Presenting a representation to Shri Rahul Gandhi",
     ta: "திரு. ராகுல் காந்தி அவர்களிடம் கோரிக்கை மனு அளித்தல்",
   },
+  heroSliderLabel: { en: "Featured photos", ta: "சிறப்புப் படங்கள்" },
+  thinkersCaption: {
+    en: "Inspired by Thanthai Periyar, Karl Marx and Dr. B. R. Ambedkar",
+    ta: "தந்தை பெரியார், காரல் மார்க்ஸ், டாக்டர் பி.ஆர். அம்பேத்கர் — எங்கள் உந்துசக்தி",
+  },
   leaderCaptionSmall: {
     en: "With Shri Rahul Gandhi",
     ta: "திரு. ராகுல் காந்தி அவர்களுடன்",
