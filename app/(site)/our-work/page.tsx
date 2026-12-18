@@ -29,7 +29,7 @@ export default async function OurWorkPage() {
       {/* In-page index */}
       <nav
         aria-label={ourWork.title[lang]}
-        className="sticky top-16 z-30 border-b border-border bg-paper/90 backdrop-blur md:top-[6.75rem]"
+        className="sticky top-16 z-30 border-b border-border bg-paper/90 backdrop-blur md:top-[6.25rem]"
       >
         <ul className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 py-2 md:px-6">
           {workAreas.map((w) => (
@@ -51,7 +51,7 @@ export default async function OurWorkPage() {
           <section
             key={w.id}
             id={w.id}
-            className="grid scroll-mt-40 items-center gap-8 md:grid-cols-2 md:gap-14"
+            className="reveal grid scroll-mt-40 items-center gap-8 md:grid-cols-2 md:gap-14"
           >
             <div className={cn(i % 2 === 1 && "md:order-2")}>
               <span className="inline-flex size-12 items-center justify-center rounded-full bg-brand text-gold">
@@ -65,7 +65,7 @@ export default async function OurWorkPage() {
                 {w.body[lang]}
               </p>
             </div>
-            <div className="relative aspect-[4/3] overflow-hidden rounded-2xl shadow-lg ring-1 ring-border">
+            <div className="relative aspect-[4/3] overflow-hidden rounded-[1.75rem] shadow-xl ring-1 shadow-brand/10 ring-border">
               <Image
                 src={w.photo}
                 alt=""

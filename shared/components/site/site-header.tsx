@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { LogIn, Mail, Menu, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -29,6 +29,14 @@ function isActive(pathname: string, href: string) {
 export function SiteHeader({ lang, signedIn }: Props) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
   const loginLabel = signedIn ? ui.portal[lang] : ui.login[lang];
   const loginHref = signedIn ? "/dashboard" : "/login";
 
@@ -58,8 +66,20 @@ export function SiteHeader({ lang, signedIn }: Props) {
       </div>
 
       {/* Main bar */}
-      <div className="border-b border-border/70 bg-paper/90 backdrop-blur-md supports-[backdrop-filter]:bg-paper/75">
-        <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 md:h-[4.5rem] md:px-6">
+      <div
+        className={cn(
+          "border-b bg-paper/90 backdrop-blur-md transition-[box-shadow,border-color] duration-300 supports-[backdrop-filter]:bg-paper/75",
+          scrolled
+            ? "border-border shadow-[0_10px_30px_-18px_rgb(19_32_59/0.45)]"
+            : "border-transparent"
+        )}
+      >
+        <div
+          className={cn(
+            "mx-auto flex max-w-7xl items-center gap-4 px-4 transition-[height] duration-300 md:px-6",
+            scrolled ? "h-16" : "h-16 md:h-20"
+          )}
+        >
           <Link
             href="/"
             className="flex min-w-0 items-center gap-3"

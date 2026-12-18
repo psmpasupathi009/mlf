@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { Award, HandHeart, Megaphone, Mountain, Tent } from "lucide-react";
 import type { WorkArea } from "@/config/company/site-content";
+import { KolamPattern } from "@/shared/components/site/decor";
 import { cn } from "@/lib/utils/cn";
 
 /** Gold rule + small caps label used above section titles. */
@@ -17,7 +18,7 @@ export function Eyebrow({
     <p
       className={cn(
         "flex items-center gap-3 text-xs font-semibold tracking-[0.2em] uppercase",
-        tone === "light" ? "text-gold" : "text-gold",
+        tone === "light" ? "text-gold" : "text-gold/90",
         className
       )}
     >
@@ -61,7 +62,7 @@ export function SectionHeading({
   );
 }
 
-/** Banner for inner pages: photo behind a navy wash. */
+/** Banner for inner pages: paper + kolam, title left, arch photo right. */
 export function PageHero({
   eyebrow,
   title,
@@ -76,27 +77,43 @@ export function PageHero({
   imageAlt: string;
 }) {
   return (
-    <section className="relative isolate overflow-hidden bg-brand">
-      <Image
-        src={image}
-        alt={imageAlt}
-        fill
-        priority
-        sizes="100vw"
-        className="-z-10 object-cover opacity-35"
-      />
+    <section className="relative isolate overflow-hidden border-b border-border">
+      <KolamPattern id="kolam-page" className="-z-10 text-navy/[0.06]" />
       <div
         aria-hidden
-        className="absolute inset-0 -z-10 bg-gradient-to-r from-brand via-brand/90 to-brand/40"
+        className="absolute -top-32 -left-32 -z-10 size-96 rounded-full bg-gold/15 blur-3xl"
       />
-      <div className="mx-auto max-w-7xl px-4 py-16 md:px-6 md:py-24">
-        <Eyebrow>{eyebrow}</Eyebrow>
-        <h1 className="mt-4 max-w-3xl font-display text-4xl font-semibold text-balance text-white md:text-5xl in-data-[lang=ta]:text-3xl in-data-[lang=ta]:md:text-4xl">
-          {title}
-        </h1>
-        <p className="mt-5 max-w-2xl text-base leading-relaxed text-white/80 md:text-lg">
-          {lead}
-        </p>
+      <div className="mx-auto grid max-w-7xl items-end gap-10 px-4 pt-12 pb-14 md:grid-cols-[1.4fr_1fr] md:px-6 md:pt-16 md:pb-20">
+        <div>
+          <div className="rise">
+            <Eyebrow>{eyebrow}</Eyebrow>
+          </div>
+          <h1
+            className="rise mt-5 max-w-3xl font-display text-5xl leading-[1.05] font-semibold tracking-tight text-balance text-(--site-ink) md:text-7xl in-data-[lang=ta]:text-4xl in-data-[lang=ta]:leading-snug in-data-[lang=ta]:md:text-5xl"
+            style={{ "--d": 1 } as React.CSSProperties}
+          >
+            {title}
+          </h1>
+          <p
+            className="rise mt-6 max-w-2xl text-lg leading-relaxed text-foreground/75"
+            style={{ "--d": 2 } as React.CSSProperties}
+          >
+            {lead}
+          </p>
+        </div>
+        <div
+          className="fade-in-slow arch relative mx-auto hidden aspect-[4/5] w-full max-w-xs overflow-hidden shadow-xl ring-1 shadow-brand/20 ring-black/5 md:block md:mr-0"
+          style={{ "--d": 1 } as React.CSSProperties}
+        >
+          <Image
+            src={image}
+            alt={imageAlt}
+            fill
+            priority
+            sizes="20rem"
+            className="object-cover"
+          />
+        </div>
       </div>
     </section>
   );

@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Mail, MapPin, Phone } from "lucide-react";
 import { BrandMark } from "@/shared/components/brand/brand-mark";
-import { footerBlurb, siteName, siteNav, ui } from "@/config/company/site-content";
+import { footerBlurb, home, siteName, siteNav, ui } from "@/config/company/site-content";
+import { KolamPattern } from "@/shared/components/site/decor";
 import { legalPages } from "@/config/company/legal";
 import { office } from "@/config/company/office";
 import type { SiteLang } from "@/lib/site/lang-shared";
@@ -10,9 +11,16 @@ export function SiteFooter({ lang }: { lang: SiteLang }) {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="relative mt-auto bg-brand text-brand-foreground">
+    <footer className="relative isolate mt-auto overflow-hidden bg-brand text-brand-foreground">
+      <KolamPattern id="kolam-footer" className="-z-10 text-white/[0.04]" />
       <span aria-hidden className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-gold via-gold/60 to-maroon" />
-      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 md:grid-cols-12 md:px-6">
+      <div className="mx-auto max-w-7xl px-4 pt-16 md:px-6">
+        <p className="max-w-4xl font-display text-3xl leading-tight font-medium text-balance text-white md:text-5xl in-data-[lang=ta]:text-2xl in-data-[lang=ta]:md:text-3xl">
+          “{home.quote[lang]}”
+        </p>
+        <div aria-hidden className="mt-10 h-px bg-gradient-to-r from-gold/60 via-white/15 to-transparent" />
+      </div>
+      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 md:grid-cols-12 md:px-6">
         <div className="md:col-span-5">
           <div className="flex items-center gap-3">
             <BrandMark size="md" decorative />

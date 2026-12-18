@@ -1,8 +1,14 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import { Fraunces, Noto_Sans_Tamil, Noto_Serif_Tamil } from "next/font/google";
+import {
+  Fraunces,
+  Instrument_Sans,
+  Mukta_Malar,
+  Noto_Serif_Tamil,
+} from "next/font/google";
 import { SiteHeader } from "@/shared/components/site/site-header";
 import { SiteFooter } from "@/shared/components/site/site-footer";
+import { MobileActionBar } from "@/shared/components/site/mobile-action-bar";
 import { siteUrl } from "@/config/company/site-content";
 import { ACCESS_COOKIE } from "@/lib/auth/cookie-names";
 import { getSiteLang } from "@/lib/site/lang";
@@ -10,12 +16,21 @@ import { cn } from "@/lib/utils/cn";
 
 const fraunces = Fraunces({
   subsets: ["latin"],
+  style: ["normal", "italic"],
+  axes: ["SOFT", "opsz"],
   variable: "--font-fraunces",
   display: "swap",
 });
 
-const tamilSans = Noto_Sans_Tamil({
-  subsets: ["tamil"],
+const siteSans = Instrument_Sans({
+  subsets: ["latin"],
+  variable: "--font-site-sans",
+  display: "swap",
+});
+
+const tamilSans = Mukta_Malar({
+  subsets: ["tamil", "latin"],
+  weight: ["400", "500", "600", "700"],
   variable: "--font-tamil-sans",
   display: "swap",
 });
@@ -58,9 +73,10 @@ export default async function SiteLayout({
       data-lang={lang}
       className={cn(
         fraunces.variable,
+        siteSans.variable,
         tamilSans.variable,
         tamilSerif.variable,
-        "site flex min-h-dvh flex-col bg-paper text-foreground"
+        "site site-grain flex min-h-dvh flex-col bg-paper pb-[calc(4.5rem+env(safe-area-inset-bottom))] text-foreground md:pb-0"
       )}
     >
       <a
@@ -74,6 +90,7 @@ export default async function SiteLayout({
         {children}
       </main>
       <SiteFooter lang={lang} />
+      <MobileActionBar lang={lang} />
     </div>
   );
 }

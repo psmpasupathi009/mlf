@@ -28,6 +28,17 @@ export default async function KnowYourRightsPage() {
 
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-16 md:px-6 md:py-20 lg:grid-cols-[1fr_20rem]">
         <div>
+          <nav aria-label={rights.title[lang]} className="mb-6 flex flex-wrap gap-2">
+            {rights.topics.map((t) => (
+              <a
+                key={t.id}
+                href={`#${t.id}`}
+                className="rounded-full border border-border bg-card px-3.5 py-1.5 text-sm text-foreground/80 transition-colors hover:border-gold hover:text-navy"
+              >
+                {t.title[lang]}
+              </a>
+            ))}
+          </nav>
           <p className="mb-8 flex gap-3 rounded-xl bg-gold/10 p-4 text-sm leading-relaxed text-foreground/85 ring-1 ring-gold/30">
             <Info aria-hidden className="mt-0.5 size-5 shrink-0 text-gold" />
             {rights.disclaimer[lang]}

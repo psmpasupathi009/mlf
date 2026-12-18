@@ -76,6 +76,48 @@ export const home = {
     en: "Justice should never depend on money, power or influence.",
     ta: "பணம், அதிகாரம், செல்வாக்கு இல்லை என்பதற்காக யாருக்கும் நீதி மறுக்கப்படக் கூடாது.",
   },
+  /** Headline split so the accent phrase can be set in italic gold. */
+  titleParts: {
+    en: ["Justice should ", "never", " depend on money, power or influence."],
+    ta: ["பணம், அதிகாரம், செல்வாக்கு இல்லை என்பதற்காக யாருக்கும் நீதி ", "மறுக்கப்படக் கூடாது", "."],
+  } as { en: [string, string, string]; ta: [string, string, string] },
+  callNow: { en: "Need help now? Call", ta: "உடனடி உதவிக்கு அழையுங்கள்" },
+  stamp: { en: "MANITHAM LAW FOUNDATION · SINCE 2016 · ", ta: "மனிதம் சட்ட அறக்கட்டளை · 2016 முதல் · " },
+  marquee: [
+    { en: "Gobichettipalayam", ta: "கோபிசெட்டிபாளையம்" },
+    { en: "Free legal aid camps", ta: "இலவச சட்ட உதவி முகாம்கள்" },
+    { en: "Nambiyur", ta: "நம்பியூர்" },
+    { en: "Tribal outreach", ta: "பழங்குடி மக்கள் சந்திப்பு" },
+    { en: "Sathyamangalam", ta: "சத்தியமங்கலம்" },
+    { en: "Legal awareness", ta: "சட்ட விழிப்புணர்வு" },
+    { en: "Asanur", ta: "ஆசனூர்" },
+    { en: "Puliyampatti", ta: "புளியம்பட்டி" },
+    { en: "Social justice", ta: "சமூக நீதி" },
+    { en: "T.N. Palayam", ta: "டி.என். பாளையம்" },
+  ],
+  pillars: [
+    {
+      title: { en: "We go to people", ta: "மக்களைத் தேடிச் செல்கிறோம்" },
+      body: {
+        en: "Villages, hill settlements and evening meetings — we travel so people don’t have to.",
+        ta: "கிராமங்கள், மலைக் குடியிருப்புகள், மாலைக் கூட்டங்கள் — மக்கள் அலையாமல் இருக்க நாங்கள் பயணிக்கிறோம்.",
+      },
+    },
+    {
+      title: { en: "We listen first", ta: "முதலில் கேட்கிறோம்" },
+      body: {
+        en: "Every camp begins with hearing people’s pain, struggles and hardships in their own words.",
+        ta: "ஒவ்வொரு முகாமும் மக்களின் வலிகளையும் போராட்டங்களையும் அவர்களின் சொந்த வார்த்தைகளில் கேட்பதிலிருந்தே தொடங்குகிறது.",
+      },
+    },
+    {
+      title: { en: "We bring the system closer", ta: "அமைப்பை அருகில் கொண்டு வருகிறோம்" },
+      body: {
+        en: "Judges, Collectors and officials have joined our camps so problems reach those who can act.",
+        ta: "நீதிபதிகள், ஆட்சியர்கள், அலுவலர்கள் எங்கள் முகாம்களில் பங்கேற்று, தீர்வு காணக்கூடியவர்களிடம் பிரச்சினைகளைச் சேர்க்கின்றனர்.",
+      },
+    },
+  ],
   lead: {
     en: "Manitham Law Foundation takes free legal help and legal awareness to the people who need it most — village by village, hill by hill.",
     ta: "மனிதம் சட்ட அறக்கட்டளை, அதிகம் தேவைப்படும் மக்களுக்கு இலவச சட்ட உதவியையும் சட்ட விழிப்புணர்வையும் கிராமம் கிராமமாக, மலை மலையாகக் கொண்டு சேர்க்கிறது.",
@@ -109,8 +151,8 @@ export const home = {
   },
   workTitle: { en: "What we do", ta: "நாங்கள் செய்வது" },
   workLead: {
-    en: "Four strands of work, one purpose: making justice reachable.",
-    ta: "நான்கு பணிகள், ஒரே நோக்கம்: நீதியை எட்டக்கூடியதாக்குவது.",
+    en: "Five strands of work, one purpose: making justice reachable.",
+    ta: "ஐந்து பணிகள், ஒரே நோக்கம்: நீதியை எட்டக்கூடியதாக்குவது.",
   },
   gracedTitle: { en: "Our programmes have been graced by", ta: "எங்கள் நிகழ்ச்சிகளைச் சிறப்பித்தவர்கள்" },
   graced: [
@@ -288,6 +330,49 @@ export const about = {
     en: "We take immense pride and happiness in our continued journey of working for the rights of ordinary people and the cause of social justice.",
     ta: "சாதாரண மக்களின் உரிமைகளுக்காகவும் சமூக நீதிக்காகவும் பணியாற்றும் எங்கள் தொடர் பயணத்தில் பெருமிதமும் மகிழ்ச்சியும் கொள்கிறோம்.",
   },
+  journeyTitle: { en: "Our journey", ta: "எங்கள் பயணம்" },
+  journey: [
+    {
+      year: "2016",
+      title: { en: "The foundation is born", ta: "அறக்கட்டளை தொடக்கம்" },
+      body: {
+        en: "Established with one aim — that justice reaches ordinary and underprivileged people.",
+        ta: "சாதாரண மற்றும் எளிய மக்களுக்கு நீதி சென்றடைய வேண்டும் என்ற ஒரே நோக்கத்துடன் தொடங்கப்பட்டது.",
+      },
+    },
+    {
+      year: "2017",
+      title: { en: "Free legal advice camp, Gobi", ta: "இலவச சட்ட ஆலோசனை முகாம், கோபி" },
+      body: {
+        en: "On 22 October 2017, people from across the region came to meet advocates free of cost.",
+        ta: "22.10.2017 அன்று சுற்றுவட்டார மக்கள் வழக்கறிஞர்களை இலவசமாகச் சந்தித்தனர்.",
+      },
+    },
+    {
+      year: "2022",
+      title: { en: "Special camp for tribal people, Asanur", ta: "பழங்குடியினருக்கான சிறப்பு முகாம், ஆசனூர்" },
+      body: {
+        en: "On 26 December 2022, a special legal advice camp was held in the hills with the District Collector presiding.",
+        ta: "26.12.2022 அன்று மாவட்ட ஆட்சியர் தலைமையில் மலைப்பகுதியில் சிறப்பு சட்ட ஆலோசனை முகாம் நடைபெற்றது.",
+      },
+    },
+    {
+      year: "2024",
+      title: { en: "Awareness on wheels", ta: "சக்கரங்களில் விழிப்புணர்வு" },
+      body: {
+        en: "A legal awareness vehicle campaign and village meetings carried rights information into towns and villages.",
+        ta: "சட்ட விழிப்புணர்வு வாகனப் பிரச்சாரமும் கிராமக் கூட்டங்களும் நகரங்களுக்கும் கிராமங்களுக்கும் உரிமைகள் குறித்த தகவலைக் கொண்டு சென்றன.",
+      },
+    },
+    {
+      year: { en: "Today", ta: "இன்று" },
+      title: { en: "The journey continues", ta: "பயணம் தொடர்கிறது" },
+      body: {
+        en: "Camps, awareness programmes and support for people’s rights — continuing the cause of social justice.",
+        ta: "முகாம்கள், விழிப்புணர்வு நிகழ்ச்சிகள், மக்களின் உரிமைகளுக்கான ஆதரவு — சமூக நீதிக்கான பணி தொடர்கிறது.",
+      },
+    },
+  ] as { year: string | Bi; title: Bi; body: Bi }[],
   valuesTitle: { en: "What guides us", ta: "எங்களை வழிநடத்துபவை" },
   values: [
     {
@@ -477,6 +562,7 @@ export const contact = {
     { en: "Land, loan or agreement papers related to the problem", ta: "பிரச்சினை தொடர்பான நிலம், கடன் அல்லது ஒப்பந்த ஆவணங்கள்" },
     { en: "An ID proof (please cover all but the last 4 digits of Aadhaar)", ta: "அடையாளச் சான்று (ஆதார் எண்ணின் கடைசி 4 இலக்கங்கள் தவிர மற்றவற்றை மறைக்கவும்)" },
   ],
+  quickTitle: { en: "Talk to us", ta: "எங்களிடம் பேசுங்கள்" },
   callNote: {
     en: "Phone calls are answered during office hours. In an emergency, dial 112.",
     ta: "அலுவலக நேரத்தில் அழைப்புகளுக்குப் பதில் அளிக்கப்படும். அவசரத்திற்கு 112 அழையுங்கள்.",
